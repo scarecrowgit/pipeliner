@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1440">
-<meta name="design:size" content="1440x1320">
+<meta name="design:size" content="1440x1800">
 <title>Agents · Fixer</title>
 <style>
 /* Design tokens (keep in sync with design/tokens.css). */
@@ -274,7 +274,10 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 .aname{color:var(--text);font-weight:500}
 .ameta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:12px;line-height:18px;color:var(--text-muted)}
 .pct{font-size:12px;line-height:18px;color:var(--text);font-variant-numeric:tabular-nums;text-align:right}
-.newag{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;padding:10px;border:1px solid var(--accent-ring);border-radius:var(--radius-lg);background:var(--accent-glow)}
+.newag{display:flex;gap:6px;margin-bottom:8px}
+.aibox{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:1px solid var(--accent-ring);border-radius:var(--radius-xl);background:var(--accent-glow)}
+.aifld{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;border:1px solid var(--accent-ring);background:var(--accent-soft);color:var(--accent-text);font-size:12px;line-height:18px}
+.aitag{display:inline-flex;align-items:center;gap:3px;font-size:11px;line-height:16px;color:var(--accent-text)}
 .sect{display:flex;align-items:center;gap:6px;margin:14px 10px 4px;font-size:12px;line-height:18px;color:var(--text-muted)}
 .diff{border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--bg-sidebar);overflow:hidden}
 .dl{display:grid;grid-template-columns:28px 16px minmax(0,1fr);font-family:var(--font-mono);font-size:12px;line-height:20px;white-space:pre-wrap}
@@ -499,30 +502,18 @@ tbody tr:hover{background:var(--surface-raised)}
 ></header
 ><div style="flex: 1 1 0%; display: flex; flex-wrap: wrap; min-height: 0px;"
 ><nav aria-label="Agent library" style="flex: 1 1 260px; min-width: 0px; padding: 16px 12px; box-sizing: border-box; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px;"
-><section aria-label="New agent" class="newag"
-><div style="display: flex; align-items: center; gap: 8px;"
-><span class="tile" style="width: 20px; height: 20px; background: var(--accent-soft); color: var(--accent-text);"
+><div class="newag"
+><button type="button" class="gr-btn gr-btn--primary gr-btn--sm" style="flex: 1 1 0%; padding: 0px 10px;"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"
 ></path
-></svg
-></span
-><label for="ag-describe" class="head" style="font-size: 13px;">New agent</label
-><div style="flex: 1 1 0%;"
-></div
-><button type="button" class="gr-btn gr-btn--ghost gr-btn--sm" style="padding: 0px 6px;">Start blank</button
-></div
-><textarea id="ag-describe" rows="3" class="field" placeholder="Describe what it should do, e.g. “Reads failing CI logs and names the test and commit that broke it”" style="height: auto; padding: 8px 10px; resize: none; font-size: 12px; line-height: 18px; border-radius: var(--radius-md); background: var(--bg-sidebar);"
-></textarea
-><div style="display: flex; align-items: center; gap: 8px;"
-><span class="lbl" style="flex: 1 1 0%; min-width: 0px;">opens as a draft to review</span
-><button type="button" class="gr-btn gr-btn--primary gr-btn--sm" style="padding: 0px 10px;"
+></svg>New agent with AI</button
+><button type="button" class="gr-btn gr-btn--secondary gr-btn--sm" style="padding: 0px 10px;"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"
+><path d="M5 12h14M12 5v14"
 ></path
-></svg>Draft with AI</button
+></svg>Blank</button
 ></div
-></section
 ><div style="display: flex; gap: 8px; margin-bottom: 8px;"
 ><label for="ag-search" class="sr">Find an agent</label
 ><input id="ag-search" type="search" placeholder="Find an agent…" class="field" style="height: 28px; font-size: 12px; border-radius: var(--radius-md);"
@@ -758,19 +749,64 @@ tbody tr:hover{background:var(--surface-raised)}
 ><div role="tablist" aria-label="Agent settings" class="gr-tabs"
 ><button type="button" role="tab" aria-selected="true" class="gr-tab">Role</button
 ><button type="button" role="tab" aria-selected="false" class="gr-tab">Tools<span class="gr-tab__count"> 5</span
+><span class="aitag" style="margin-left: 4px;">AI</span
 ></button
-><button type="button" role="tab" aria-selected="false" class="gr-tab">Memory scope</button
+><button type="button" role="tab" aria-selected="false" class="gr-tab">Memory scope<span class="aitag" style="margin-left: 4px;">AI</span
+></button
 ><button type="button" role="tab" aria-selected="false" class="gr-tab">Versions<span class="gr-tab__count"> 8</span
 ></button
 ></div
 ><div style="padding: 24px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box;"
+><section aria-label="Write with AI" class="aibox"
+><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;"
+><span class="tile" style="background: var(--accent-soft); color: var(--accent-text);"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"
+></path
+></svg
+></span
+><label for="ag-ai" class="head" style="font-size: 13px;">Write with AI</label
+><span class="lbl">describe the agent; AI fills in every field below and you review the draft</span
+><div style="flex: 1 1 0%;"
+></div
+><span class="lbl">uses Opus 5.5 · ~$0.04</span
+></div
+><textarea id="ag-ai" rows="9" class="field" placeholder="What should this agent do, what may it touch, what must it return?" style="height: auto; min-height: 216px; padding: 12px 14px; resize: vertical; font-size: 13px; line-height: 21px; background: var(--bg-sidebar);">Fixes a bug once its cause is known. Keep changes minimal and never change a public API or add tables without asking me first. Always write the failing regression test before the fix.
+It can read and edit the repo, run tests and git, but not push. Sonnet is enough; fall back to Opus. Run 3 variants.
+Return a summary, a unified diff, tests passed, and whether it needs a migration. It may spawn a Reproducer when the bug doesn't reproduce.</textarea
+><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px;"
+><span class="lbl" style="margin-right: 2px;">AI updates:</span
+><span class="aifld">Name</span
+><span class="aifld">One line</span
+><span class="aifld">Role prompt</span
+><span class="aifld">Model &amp; fallback</span
+><span class="aifld">Variants</span
+><span class="aifld">Tools</span
+><span class="aifld">Memory scope</span
+><span class="aifld">Returns</span
+><span class="aifld">Helper agents</span
+></div
+><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--accent-ring);"
+><span class="lbl" style="flex: 1 1 260px; min-width: 0px;"
+><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon" style="color: var(--success); vertical-align: -2px; margin-right: 4px;"
+><path d="M20 6 9 17l-5-5"
+></path
+></svg>Last run 2m ago: <span style="color: var(--text);">updated 9 fields</span>, marked <span class="aitag">AI</span> below. Nothing is saved until you save.</span
+><button type="button" class="gr-btn gr-btn--ghost gr-btn--sm">Undo AI changes</button
+><button type="button" class="gr-btn gr-btn--primary gr-btn--sm"
+><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"
+></path
+></svg>Update all fields</button
+></div
+></section
 ><div style="display: flex; flex-wrap: wrap; gap: 16px;"
 ><div class="fgroup" style="flex: 1 1 180px;"
-><label for="ag-name" class="lbl">Name</label
+><label for="ag-name" class="lbl">Name <span class="aitag">· AI</span></label
 ><input id="ag-name" class="field" value="Fixer"
 ></div
 ><div class="fgroup" style="flex: 3 1 300px;"
-><label for="ag-desc" class="lbl">One line: what it's for</label
+><label for="ag-desc" class="lbl">One line: what it's for <span class="aitag">· AI</span></label
 ><input id="ag-desc" class="field" value="Fixes a bug once its cause is known; returns a diff and a test"
 ></div
 ></div
@@ -778,6 +814,7 @@ tbody tr:hover{background:var(--surface-raised)}
 ><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;"
 ><span class="lnum" style="border-color: var(--accent-ring); color: var(--accent-text);">2</span
 ><label for="ag-role" class="head" style="font-size: 13px;">Role prompt</label
+><span class="aitag">· AI</span
 ><span class="lbl">prompt layer 2 · edited only here · goes to every Fixer task</span
 ><div style="flex: 1 1 0%;"
 ></div
@@ -848,7 +885,7 @@ Return: summary, diff, tests_passed.</textarea
 ></div
 ><div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;"
 ><div class="fgroup" style="flex: 1 1 160px;"
-><label for="ag-model" class="lbl">Model</label
+><label for="ag-model" class="lbl">Model <span class="aitag">· AI</span></label
 ><select id="ag-model" class="field"
 ><option>Sonnet 5.5</option
 ><option>Opus 5.5</option
@@ -857,14 +894,14 @@ Return: summary, diff, tests_passed.</textarea
 ></select
 ></div
 ><div class="fgroup" style="flex: 1 1 160px;"
-><label for="ag-fallback" class="lbl">Fallback if it fails</label
+><label for="ag-fallback" class="lbl">Fallback if it fails <span class="aitag">· AI</span></label
 ><select id="ag-fallback" class="field"
 ><option>Opus 5.5</option
 ><option>None</option
 ></select
 ></div
 ><div class="fgroup" style="flex: 0 1 140px;"
-><span class="lbl" id="ag-variants-lbl">Default variants</span
+><span class="lbl" id="ag-variants-lbl">Default variants <span class="aitag">· AI</span></span
 ><div style="height: 40px; display: flex; align-items: center; gap: 8px;"
 ><span class="gr-stepper" role="group" aria-label="variants"
 ><button type="button" aria-label="Decrease variants">−</button
@@ -899,6 +936,7 @@ Return: summary, diff, tests_passed.</textarea
 ></svg
 ></span
 ><span class="head" style="font-size: 13px;">Returns</span
+><span class="aitag">· AI</span
 ><span class="lbl">checked before the result moves on</span
 ><div style="flex: 1 1 0%;"
 ></div
@@ -939,7 +977,7 @@ Return: summary, diff, tests_passed.</textarea
 ></path
 ><path d="M12 12v3"
 ></path
-></svg>Helper agents</legend
+></svg>Helper agents <span class="aitag">· AI</span></legend
 ><label style="display: flex; gap: 8px; align-items: center; color: var(--text);"
 ><input type="checkbox" checked=""> Fixer may create helper agents while it works</label
 ><div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;"
