@@ -274,6 +274,7 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 .aname{color:var(--text);font-weight:500}
 .ameta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:12px;line-height:18px;color:var(--text-muted)}
 .pct{font-size:12px;line-height:18px;color:var(--text);font-variant-numeric:tabular-nums;text-align:right}
+.newag{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;padding:10px;border:1px solid var(--accent-ring);border-radius:var(--radius-lg);background:var(--accent-glow)}
 .sect{display:flex;align-items:center;gap:6px;margin:14px 10px 4px;font-size:12px;line-height:18px;color:var(--text-muted)}
 .diff{border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--bg-sidebar);overflow:hidden}
 .dl{display:grid;grid-template-columns:28px 16px minmax(0,1fr);font-family:var(--font-mono);font-size:12px;line-height:20px;white-space:pre-wrap}
@@ -498,15 +499,33 @@ tbody tr:hover{background:var(--surface-raised)}
 ></header
 ><div style="flex: 1 1 0%; display: flex; flex-wrap: wrap; min-height: 0px;"
 ><nav aria-label="Agent library" style="flex: 1 1 260px; min-width: 0px; padding: 16px 12px; box-sizing: border-box; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px;"
+><section aria-label="New agent" class="newag"
+><div style="display: flex; align-items: center; gap: 8px;"
+><span class="tile" style="width: 20px; height: 20px; background: var(--accent-soft); color: var(--accent-text);"
+><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"
+></path
+></svg
+></span
+><label for="ag-describe" class="head" style="font-size: 13px;">New agent</label
+><div style="flex: 1 1 0%;"
+></div
+><button type="button" class="gr-btn gr-btn--ghost gr-btn--sm" style="padding: 0px 6px;">Start blank</button
+></div
+><textarea id="ag-describe" rows="3" class="field" placeholder="Describe what it should do, e.g. “Reads failing CI logs and names the test and commit that broke it”" style="height: auto; padding: 8px 10px; resize: none; font-size: 12px; line-height: 18px; border-radius: var(--radius-md); background: var(--bg-sidebar);"
+></textarea
+><div style="display: flex; align-items: center; gap: 8px;"
+><span class="lbl" style="flex: 1 1 0%; min-width: 0px;">opens as a draft to review</span
+><button type="button" class="gr-btn gr-btn--primary gr-btn--sm" style="padding: 0px 10px;"
+><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"
+></path
+></svg>Draft with AI</button
+></div
+></section
 ><div style="display: flex; gap: 8px; margin-bottom: 8px;"
 ><label for="ag-search" class="sr">Find an agent</label
 ><input id="ag-search" type="search" placeholder="Find an agent…" class="field" style="height: 28px; font-size: 12px; border-radius: var(--radius-md);"
-><button type="button" aria-label="New agent" class="gr-btn gr-btn--secondary gr-btn--sm"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="M5 12h14M12 5v14"
-></path
-></svg
-></button
 ></div
 ><div role="group" aria-label="Show" style="display: flex; padding: 2px; gap: 2px; margin-bottom: 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface-raised);"
 ><button type="button" class="gr-btn gr-btn--sm gr-btn--secondary" aria-pressed="true" style="flex: 1 1 0%; background: var(--surface-hover);">All 9</button
@@ -643,6 +662,21 @@ tbody tr:hover{background:var(--surface-raised)}
 ><span class="mono" style="font-size: 12px; line-height: 18px;">Sonnet 5.5</span>· 1 queued</span
 ></span
 ><span class="pct">82%</span
+></a
+><a href="agents.html" class="arow" style="border-color: var(--accent-ring); border-style: dashed;"
+><span class="tile" style="color: var(--accent-text); border: 1px dashed var(--accent-ring);"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"
+></path
+></svg
+></span
+><span style="min-width: 0px;"
+><span class="aname">CI-log reader</span> <span class="gr-badge gr-badge--accent">Draft v1</span
+><span class="ameta"
+><span class="gr-dot gr-dot--running gr-dot--sm" aria-hidden="true"
+></span>AI is writing the role · 14s</span
+></span
+><span class="pct" style="color: var(--text-muted);">—</span
 ></a
 ><div class="sect" style="color: var(--spawn-text);"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
