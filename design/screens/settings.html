@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1440">
-<meta name="design:size" content="1440x2600">
+<meta name="design:size" content="1440x3280">
 <title>Settings · rules</title>
 <style>
 /* Design tokens (keep in sync with design/tokens.css). */
@@ -552,6 +552,14 @@ tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
 ><path d="m9 18 6-6-6-6"
 ></path
 ></svg
+></a
+><a href="#skills" class="snav"
+><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"
+></path
+></svg
+><span style="flex: 1 1 0%;">Skills</span
+><span class="lbl">6</span
 ></a
 ><a href="#export" class="snav"
 ><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"
@@ -1237,6 +1245,97 @@ tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
 ><input id="st-qt" type="time" class="field" value="08:00"
 ></div
 ><span class="lbl" style="flex: 1 1 240px; padding-bottom: 6px;">In quiet hours only <span style="color: var(--danger);">limit hit</span> and <span style="color: var(--danger);">run failed</span> still notify. Waiting items stay paused; nothing runs on without you.</span
+></div
+></section
+><section class="panel" id="skills" aria-label="Skills"
+><div class="phead"
+><span class="tile" style="background: var(--accent-soft); color: var(--accent-text);"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"
+></path
+></svg
+></span
+><h2 class="head" style="margin: 0px;">Skills</h2
+><span class="lbl">folders with &lt;name&gt;/SKILL.md · 6 found</span
+><div style="flex: 1 1 0%;"
+></div
+><button type="button" class="gr-btn gr-btn--ghost gr-btn--sm"
+><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="M5 12h14M12 5v14"
+></path
+></svg>Add folder</button
+></div
+><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 12px;"
+><div class="fcol" style="flex: 1 1 280px;"
+><label for="st-skill-src" class="lbl">Install from a link or command</label
+><input id="st-skill-src" class="field edited mono" value="https://github.com/anthropics/skills/tree/main/pdf"
+></div
+><button type="button" class="gr-btn gr-btn--primary gr-btn--sm" style="height: 32px;">Install</button
+><button type="button" class="gr-btn gr-btn--secondary gr-btn--sm" style="height: 32px;">Ask an agent</button
+></div
+><span class="lbl">Installs into the first folder below (<span class="mono">~/.claude/skills</span>). A link to a repo or folder with SKILL.md is copied in. A command (<span class="mono">npx skills add …</span>, <span class="mono">git clone …</span>) runs in that folder after you confirm it. Ask an agent when the source needs reading first: it installs in a chat and shows you what it added.</span
+><div
+><div class="conn"
+><div class="cname"
+><span class="mono" style="color: var(--text);">pdf</span
+><span class="lbl">from github.com/anthropics/skills · checking SKILL.md</span
+></div
+><span class="state" style="color: var(--accent-text);"
+><span class="gr-dot gr-dot--running" aria-hidden="true"
+></span>installing</span
+><button type="button" class="gr-btn gr-btn--ghost gr-btn--sm">Cancel</button
+></div
+><div class="conn"
+><div class="cname"
+><span class="mono" style="color: var(--text);">frontend-design</span
+><span class="lbl">Installer agent · ran npm install, wrote 4 files</span
+></div
+><span class="state" style="color: var(--warning);"
+><span class="gr-dot gr-dot--waiting" aria-hidden="true"
+></span>needs you</span
+><button type="button" class="gr-btn gr-btn--secondary gr-btn--sm">Review in chat</button
+></div
+></div
+><div style="display: flex; flex-direction: column;"
+><span class="lbl" style="margin-bottom: 4px;">Folders · earlier wins on name clashes</span
+><div class="conn"
+><div class="cname"
+><span class="mono" style="color: var(--text);">~/.claude/skills</span
+><span class="lbl">4 skills</span
+></div
+><button type="button" class="gr-btn gr-btn--ghost gr-btn--sm">Remove</button
+></div
+><div class="conn"
+><div class="cname"
+><span class="mono" style="color: var(--text);">~/skills</span
+><span class="lbl">2 skills</span
+></div
+><button type="button" class="gr-btn gr-btn--ghost gr-btn--sm">Remove</button
+></div
+></div
+><div style="display: flex; flex-direction: column;"
+><span class="lbl" style="margin-bottom: 4px;">Found</span
+><div class="conn"
+><div class="cname"
+><span class="mono" style="color: var(--text); width: 180px;">docx</span
+><span class="lbl">Create and edit Word documents with tracked changes</span
+></div
+><span class="lbl">~/.claude/skills</span
+></div
+><div class="conn"
+><div class="cname"
+><span class="mono" style="color: var(--text); width: 180px;">webapp-testing</span
+><span class="lbl">Drive a local web app with Playwright and screenshot it</span
+></div
+><span class="lbl">~/.claude/skills</span
+></div
+><div class="conn"
+><div class="cname"
+><span class="mono" style="color: var(--text); width: 180px;">release-notes</span
+><span class="lbl">Write release notes from merged PRs since the last tag</span
+></div
+><span class="lbl">~/skills</span
+></div
 ></div
 ></section
 ><section class="panel" id="export" aria-label="Export and backup"
