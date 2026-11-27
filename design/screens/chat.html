@@ -311,6 +311,8 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 .shot-tag{position:absolute;left:4px;bottom:4px;height:18px;padding:0 6px;display:inline-flex;align-items:center;border-radius:var(--radius-sm);background:var(--scrim);color:var(--text-secondary);font:var(--text-mono-sm)}
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:136px;height:84px;box-sizing:border-box;border:1px dashed var(--line-strong);border-radius:var(--radius-md);color:var(--text-muted);font-size:12px;line-height:16px;text-align:center;background:transparent;cursor:pointer}
 .drop:hover{border-color:var(--accent-ring);color:var(--text-secondary);background:var(--accent-glow)}
+.tray .att{width:112px}
+.tray .shot{height:56px}
 .cbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border-top:1px solid var(--line)}
 </style>
 </head>
@@ -489,7 +491,13 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></path
 ></svg
 ></span
+><button type="button" class="gr-btn gr-btn--ghost" aria-haspopup="dialog" aria-expanded="true" aria-controls="chat-picker" style="height: 32px; padding: 0px 8px; margin-left: -8px; gap: 6px; background: var(--surface-hover);"
 ><h1 class="head" style="margin: 0px;">Fix <span class="mono" style="font-size: 13px;">PAY-1423</span> double charge</h1
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon" style="color: var(--text-muted);"
+><path d="m6 9 6 6 6-6"
+></path
+></svg
+></button
 ><span class="gr-badge gr-badge--accent">Orchestrator</span
 ><span class="gr-badge gr-badge--warning"
 ><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
@@ -512,8 +520,8 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></rect
 ></svg>Save plan as pipeline</button
 ></header
-><div style="flex: 1 1 0%; display: flex; flex-wrap: wrap; min-height: 0px;"
-><nav aria-label="Recent chats" style="flex: 0 0 224px; min-width: 0px; box-sizing: border-box; border-right: 1px solid var(--line); padding: 12px 8px; display: flex; flex-direction: column; gap: 2px;"
+><div style="flex: 1 1 0%; display: flex; flex-wrap: wrap; min-height: 0px; position: relative;"
+><nav id="chat-picker" aria-label="Recent chats" class="gr-popover gr-pop" data-state="open" style="top: 4px; left: 16px; width: 340px; padding: 8px; display: flex; flex-direction: column; gap: 2px;"
 ><div style="display: flex; align-items: center; gap: 8px; padding: 0px 0px 0px 8px; margin-bottom: 4px;"
 ><h2 class="head" style="margin: 0px; flex: 1 1 0%;">Chats</h2
 ><span class="lbl num">48</span
@@ -1059,17 +1067,8 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><p style="margin: 0px;">In your screenshot the two lines are the first attempt and the retry, both with status <span class="mono">captured</span>. B reuses one key, so the provider would collapse them into one line.</p
 ></div
 ></div
-><form aria-label="Message composer" style="margin: 0px; padding: 16px 24px 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; background: var(--bg-sidebar);"
-><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;"
-><div role="group" aria-label="Chat mode" style="display: flex; padding: 2px; gap: 2px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface-raised);"
-><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" aria-pressed="false" style="background: transparent;">Direct</button
-><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" aria-pressed="false" style="background: transparent;">Agent</button
-><button type="button" class="gr-btn gr-btn--sm gr-btn--secondary" aria-pressed="true" style="background: var(--surface-hover);">Orchestrator</button
-><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" aria-pressed="false" style="background: transparent;">Pipeline</button
-></div
-><span class="lbl" style="flex: 1 1 240px;">Orchestrator plans steps and starts agents. You approve the plan first.</span
-></div
-><label for="chat-msg" class="lbl">Message the Orchestrator</label
+><form aria-label="Message composer" style="margin: 0px; padding: 12px 24px 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; background: var(--bg-sidebar);"
+><label for="chat-msg" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px);">Message the Orchestrator</label
 ><div class="compose"
 ><div class="tray" aria-label="Screenshots attached to this message"
 ><div class="att"
@@ -1140,7 +1139,17 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><span style="color:var(--text);">Screenshot 11.49</span> <span class="lbl num">pasted · ≈ 0.8k</span
 ></span
 ></div
-><button type="button" class="drop" aria-label="Add an image"
+></div
+><textarea id="chat-msg" rows="2" placeholder="Reply, steer an agent with @, paste a screenshot, or type / for commands">The second screenshot is the receipt the customer got. Does B stop this double line?</textarea
+><div class="cbar" style="border-top: 0px; padding: 4px 6px 6px;"
+><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" aria-haspopup="menu" aria-label="Chat mode: Orchestrator" title="Orchestrator plans steps and starts agents. You approve the plan first."
+><span class="gr-dot gr-dot--sm" aria-hidden="true" style="background: var(--accent);"
+></span>Orchestrator<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="m6 9 6 6 6-6"
+></path
+></svg
+></button
+><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" aria-label="Add image (or paste with ⌘V)" title="Add image · or paste with ⌘V" style="padding: 0px 6px;"
 ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><rect width="18" height="18" x="3" y="3" rx="2"
 ></rect
@@ -1149,59 +1158,24 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"
 ></path
 ></svg
-><span>Drop or paste <kbd class="gr-kbd">⌘</kbd
-><kbd class="gr-kbd">V</kbd
-></span
-><span style="color:var(--text-disabled);">PNG, JPG, WebP · 3 more</span
 ></button
-></div
-><textarea id="chat-msg" rows="3" placeholder="Reply, steer an agent with @, paste a screenshot, or type / for commands">The second screenshot is the receipt the customer got. Does B stop this double line?</textarea
-><div class="cbar"
-><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost"
+><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" aria-label="Add context" title="Add context · issue, file or run" style="padding: 0px 6px;"
 ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><rect width="18" height="18" x="3" y="3" rx="2"
-></rect
-><circle cx="9" cy="9" r="2"
-></circle
-><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"
-></path
-></svg>Add image</button
-><span class="lbl" style="display: inline-flex; align-items: center; gap: 4px;">or paste one from any screenshot tool <kbd class="gr-kbd">⌘</kbd
-><kbd class="gr-kbd">V</kbd
-></span
-><div style="flex: 1 1 0%;"
-></div
-><span class="lbl num">2 images · ≈ 2.2k tokens</span
-></div
-></div
-><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px;"
-><span class="lbl" style="display: inline-flex; align-items: center; gap: 4px; margin-right: 2px;"
-><kbd class="gr-kbd">/</kbd> commands</span
-><span class="cmd">/run <span>a pipeline</span
-></span
-><span class="cmd">/steer @agent <span>mid-run</span
-></span
-><span class="cmd">/pick A <span>at a gate</span
-></span
-><span class="cmd">/remember <span>save a note</span
-></span
-><span class="cmd">/budget <span>set a limit</span
-></span
-></div
-><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;"
-><button type="button" class="gr-btn gr-btn--ghost gr-btn--sm"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M5 12h14M12 5v14"
 ></path
-></svg>Add context</button
-><span class="lbl num">Opus 5.5 reads images · about $0.02 per reply</span
+></svg
+></button
 ><div style="flex: 1 1 0%;"
 ></div
-><span class="lbl" style="display: inline-flex; align-items: center; gap: 4px;"
-><kbd class="gr-kbd">⌘</kbd
-><kbd class="gr-kbd">↵</kbd> send</span
-><button type="button" class="gr-btn gr-btn--primary">Send</button
+><span class="lbl num">2 images · ≈ 2.2k · ~$0.02</span
+><button type="button" class="gr-btn gr-btn--sm gr-btn--primary" aria-label="Send (⌘↵)"
+>Send <kbd class="gr-kbd" style="border-color: transparent; color: inherit; opacity: 0.7;">⌘↵</kbd
+></button
 ></div
+></div
+><div class="lbl" style="display: inline-flex; align-items: center; gap: 4px; padding: 0px 4px;"
+><kbd class="gr-kbd">/</kbd> commands · <kbd class="gr-kbd">@</kbd> steer an agent · <kbd class="gr-kbd">⌘</kbd
+><kbd class="gr-kbd">V</kbd> paste a screenshot</div
 ></form
 ></section
 ><aside aria-label="Chat context" style="flex: 1 1 320px; min-width: 0px; border-left: 1px solid var(--line); box-sizing: border-box; display: flex; flex-direction: column;"
