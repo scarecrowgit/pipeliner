@@ -279,13 +279,26 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 .vkey{width:24px;height:24px;border-radius:var(--radius-md);border:1px solid var(--line-strong);background:var(--surface-raised);display:inline-flex;align-items:center;justify-content:center;font-weight:600;color:var(--text);font-size:12px}
 .num{font-variant-numeric:tabular-nums}
 .chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:var(--radius-md);background:var(--surface-raised);border:1px solid var(--line);font-size:12px;color:var(--text-secondary);white-space:nowrap}
-.crow{display:flex;gap:8px;align-items:center;height:28px;padding:0 8px;border-radius:var(--radius-md);color:var(--text-muted);font-size:13px;line-height:18px}
+.crow{display:flex;gap:8px;align-items:center;height:30px;padding:0 8px;border-radius:var(--radius-md);color:var(--text-muted)}
 .crow:hover{background:var(--surface-raised);color:var(--text-secondary)}
-.crow .gr-icon,.crow svg{flex:none}
+.crow[aria-current="page"]{background:var(--surface-hover);box-shadow:inset 2px 0 0 var(--accent)}
+.crow .gr-icon{flex:none}
 .ctitle{flex:1 1 0%;min-width:0;display:block;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crow[aria-current="page"] .ctitle{color:var(--text);font-weight:500}
 .cmeta{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:16px;color:var(--text-muted);font-variant-numeric:tabular-nums}
-.group{margin:10px 0 2px;padding:0 8px;font-size:11px;line-height:16px;font-weight:500;letter-spacing:.02em;color:var(--text-muted)}
+.group{margin:12px 0 2px;padding:0 8px;font-size:11px;line-height:16px;font-weight:500;color:var(--text-muted)}
+.rail{position:sticky;top:0;height:100vh;min-height:800px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0;box-sizing:border-box}
+.rail-logo{width:28px;height:28px;margin-bottom:6px;border-radius:var(--radius-md);background:var(--accent-strong);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+.rail-logo:hover{color:var(--on-accent)}
+.rail-btn{position:relative;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:var(--radius-md);background:transparent;color:var(--text-muted);cursor:pointer;transition:background var(--duration-state) var(--ease-standard),color var(--duration-state) var(--ease-standard)}
+.rail-btn:hover{background:var(--surface-raised);color:var(--text)}
+.rail-btn[aria-current="page"]{background:var(--surface-hover);color:var(--text);box-shadow:inset 2px 0 0 var(--accent)}
+.rail-count{position:absolute;top:3px;right:2px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;border-radius:var(--radius-full);background:var(--accent-strong);color:var(--on-accent);font-size:10px;line-height:14px;font-weight:600;text-align:center}
+.rail-sep{width:20px;margin:6px 0;border-top:1px solid var(--line)}
+.rail-spend{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:8px;padding-top:10px;border-top:1px solid var(--line);width:36px;font-size:10px;line-height:14px;color:var(--text-muted)}
+.rail-spend__track{position:relative;width:4px;height:36px;border-radius:var(--radius-full);background:var(--surface-hover);overflow:hidden}
+.rail-spend__bar{position:absolute;left:0;right:0;bottom:0;background:var(--accent)}
+.chatcol{flex:0 0 264px;min-width:0;box-sizing:border-box;background:var(--bg-sidebar);border-right:1px solid var(--line);display:flex;flex-direction:column}
 .ctx{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 4px 0 10px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface-raised)}
 .xbtn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text-muted);cursor:pointer}
 .xbtn:hover{background:var(--surface-hover);color:var(--text)}
@@ -313,98 +326,70 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:136px;height:84px;box-sizing:border-box;border:1px dashed var(--line-strong);border-radius:var(--radius-md);color:var(--text-muted);font-size:12px;line-height:16px;text-align:center;background:transparent;cursor:pointer}
 .drop:hover{border-color:var(--accent-ring);color:var(--text-secondary);background:var(--accent-glow)}
 .cbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border-top:1px solid var(--line)}
-.switch{display:inline-flex;align-items:center;gap:6px;min-width:0;height:32px;margin-left:-8px;padding:0 6px 0 8px;border:1px solid transparent;border-radius:var(--radius-md);background:transparent;color:var(--text-secondary);font:inherit;cursor:pointer}
-.switch:hover,.switch[aria-expanded="true"]{background:var(--surface-raised);border-color:var(--line-strong)}
-.picker{position:absolute;z-index:5;top:6px;left:24px;width:360px;box-sizing:border-box;padding:8px;display:flex;flex-direction:column;gap:1px;border:1px solid var(--line-strong);border-radius:var(--radius-lg);background:var(--surface);box-shadow:0 12px 32px var(--scrim);animation:gr-reveal-in var(--duration-enter) var(--ease-out) both}
-.picker .crow{height:30px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 8px 0}
-.achip{display:inline-flex;align-items:center;gap:6px;max-width:220px;height:28px;padding:0 2px 0 3px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg);font-size:12px;color:var(--text-secondary)}
-.achip .shot{width:30px;height:22px;flex:none;border-radius:var(--radius-sm)}
-.achip .shot .s-bar{height:4px}
-.achip .shot .s-side{top:4px}
-.achip .shot .s-ln{height:2px}
-.achip .shot .s-hl{border-width:1px}
-.achip .att-name{flex:1 1 0%;min-width:0}
-.achip .xbtn{width:20px;height:20px}
-.compose textarea{min-height:44px}
-.ibtn{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:var(--radius-md);background:transparent;color:var(--text-muted);cursor:pointer}
-.ibtn:hover{background:var(--surface-hover);color:var(--text)}
-.modepick{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 8px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg);color:var(--text);font:inherit;font-size:12px;cursor:pointer}
-.modepick:hover{border-color:var(--line-strong)}
 </style>
 </head>
 <body>
 <div id="dc-root"
 ><div style="min-height: 2902px; display: flex; flex-wrap: wrap; background: var(--bg); font-family: var(--font-sans); font-size: 13px; line-height: 20px; color: var(--text-secondary);"
-><div style="flex: 0 0 276px; min-width: 0; max-width: 100%; background: var(--bg-sidebar); border-right: 1px solid var(--line);"
-><nav class="gr-nav" aria-label="Main" style="width: 100%; min-height: 800px; gap: 2px; font-family: var(--font-sans); font-size: 13px; line-height: 20px; color: var(--text-secondary);"
-><button type="button" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0px 8px; border: 0px; border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-weight: 500; cursor: pointer; text-align: left;"
-><span style="width: 24px; height: 24px; border-radius: 6px; background: var(--accent-strong); color: var(--on-accent); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600;">H</span
-><span style="flex: 1 1 0%;">Harness</span
-><span style="display: inline-flex; align-items: center; gap: 2px; font-size: 12px; color: var(--text-muted);">Personal<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="m6 9 6 6 6-6"
-></path
-></svg
-></span
-></button
-><label style="display: flex; align-items: center; gap: 8px; height: 32px; margin: 6px 0px 10px; padding: 0px 8px 0px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-raised); color: var(--text-muted); font-size: 12px;"
-><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><div style="flex: 0 0 56px; min-width: 0; background: var(--bg-sidebar); border-right: 1px solid var(--line);"
+><nav class="rail" aria-label="Main"
+><a href="home.html" class="rail-logo" aria-label="Harness · Personal" title="Harness · Personal"
+>H</a
+><button type="button" class="rail-btn" aria-label="Search or jump to (⌘K)" title="Search or jump to · ⌘K"
+><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><circle cx="11" cy="11" r="8"
 ></circle
 ><path d="m21 21-4.3-4.3"
 ></path
 ></svg
-><input type="search" aria-label="Search or jump to" placeholder="Search or jump to…" style="flex: 1 1 0%; min-width: 0px; border: 0px; background: transparent; color: var(--text); font: inherit; outline: none;"
-><kbd class="gr-kbd">⌘K</kbd
-></label
-><a href="home.html" class="gr-nav-item"
-><span class="gr-nav-item__label"
-><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style="flex: 0 0 auto; margin-right: 10px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"
+></button
+><span class="rail-sep" aria-hidden="true"
+></span
+><a href="home.html" class="rail-btn" aria-label="Home, 6 need you" title="Home"
+><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M3 3v16a2 2 0 0 0 2 2h16"
 ></path
 ><path d="M8 17v-4M13 17V7M18 17v-7"
 ></path
-></svg>Home</span
-><span class="gr-badge gr-badge--count">6</span
+></svg
+><span class="rail-count">6</span
 ></a
-><a href="review.html" class="gr-nav-item"
+><a href="review.html" class="rail-btn" aria-label="Review, 3 waiting" title="Review"
 ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M22 12h-6l-2 3h-4l-2-3H2"
 ></path
 ><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
 ></path
 ></svg
-><span class="gr-nav-item__label">Review</span
-><span class="gr-badge gr-badge--count">3</span
+><span class="rail-count">3</span
 ></a
-><div style="margin: 14px 0px 4px; padding: 0px 8px; font-size: 12px; line-height: 18px; color: var(--text-muted);">Work</div
-><a href="chat.html" class="gr-nav-item" aria-current="page"
-><span class="gr-nav-item__label"
-><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style="flex: 0 0 auto; margin-right: 10px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"
+><span class="rail-sep" aria-hidden="true"
+></span
+><a href="chat.html" class="rail-btn" aria-current="page" aria-label="Chat" title="Chat"
+><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
 ></path
-></svg>Chat</span
+></svg
 ></a
-><a href="board.html" class="gr-nav-item"
-><span class="gr-nav-item__label"
-><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style="flex: 0 0 auto; margin-right: 10px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"
+><a href="board.html" class="rail-btn" aria-label="Board" title="Board"
+><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><rect x="3" y="3" width="18" height="18" rx="2"
 ></rect
 ><path d="M8 7v7M12 7v4M16 7v9"
 ></path
-></svg>Board</span
+></svg
 ></a
-><a href="timeline.html" class="gr-nav-item"
-><span class="gr-nav-item__label"
-><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style="flex: 0 0 auto; margin-right: 10px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"
+><a href="timeline.html" class="rail-btn" aria-label="Timeline" title="Timeline"
+><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M3 3v18h18"
 ></path
 ><path d="M7 8h7M10 12h8M7 16h5"
 ></path
-></svg>Timeline</span
+></svg
 ></a
-><div style="margin: 14px 0px 4px; padding: 0px 8px; font-size: 12px; line-height: 18px; color: var(--text-muted);">Build</div
-><a href="pipeline-editor.html" class="gr-nav-item"
+><span class="rail-sep" aria-hidden="true"
+></span
+><a href="pipeline-editor.html" class="rail-btn" aria-label="Pipelines, 1 running, 1 waiting" title="Pipelines"
 ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><rect width="8" height="8" x="3" y="3" rx="2"
 ></rect
@@ -413,9 +398,9 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><rect width="8" height="8" x="13" y="13" rx="2"
 ></rect
 ></svg
-><span class="gr-nav-item__label">Pipelines</span
+><span class="rail-count">1</span
 ></a
-><a href="agents.html" class="gr-nav-item"
+><a href="agents.html" class="rail-btn" aria-label="Agents" title="Agents"
 ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M12 8V4H8"
 ></path
@@ -424,143 +409,72 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><path d="M2 14h2M20 14h2M15 13v2M9 13v2"
 ></path
 ></svg
-><span class="gr-nav-item__label">Agents</span
 ></a
-><a href="memory.html" class="gr-nav-item"
-><span class="gr-nav-item__label"
-><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style="flex: 0 0 auto; margin-right: 10px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"
+><a href="memory.html" class="rail-btn" aria-label="Memory, 1 suggestion" title="Memory"
+><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"
 ></path
 ><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"
 ></path
-></svg>Memory</span
-><span class="gr-badge gr-badge--count">1</span
+></svg
+><span class="rail-count">1</span
 ></a
-><a href="policies.html" class="gr-nav-item"
+><a href="policies.html" class="rail-btn" aria-label="Policies" title="Policies"
 ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
 ></path
 ></svg
-><span class="gr-nav-item__label">Policies</span
-></a
-><div style="display: flex; align-items: center; margin: 14px 0px 4px; padding: 0px 0px 0px 8px; font-size: 12px; line-height: 18px; color: var(--text-muted);"
-><span style="flex: 1 1 0%;">Pipelines</span
-><a href="pipeline-editor.html" aria-label="New pipeline" style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; color: var(--text-muted);"
-><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="M5 12h14M12 5v14"
-></path
-></svg
-></a
-></div
-><a href="pipeline-editor.html" class="gr-nav-item"
-><span class="gr-dot gr-dot--running" aria-hidden="true"
-></span
-><span class="gr-nav-item__label">Bug triage</span
-></a
-><a href="pipeline-editor.html" class="gr-nav-item"
-><span class="gr-dot gr-dot--waiting" aria-hidden="true"
-></span
-><span class="gr-nav-item__label">Content drafts</span
-><span class="gr-badge gr-badge--count">1</span
-></a
-><a href="pipeline-editor.html" class="gr-nav-item"
-><span class="gr-dot gr-dot--live" aria-hidden="true"
-></span
-><span class="gr-nav-item__label">Weekly digest</span
-></a
-><a href="pipeline-editor.html" class="gr-nav-item"
-><span class="gr-dot gr-dot--draft" aria-hidden="true"
-></span
-><span class="gr-nav-item__label">Hotfix</span
 ></a
 ><div style="flex: 1 1 0%; min-height: 16px;"
 ></div
-><a href="settings.html" class="gr-nav-item"
-><span class="gr-nav-item__label"
-><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style="flex: 0 0 auto; margin-right: 10px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"
+><a href="settings.html" class="rail-btn" aria-label="Settings" title="Settings"
+><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"
 ></path
-></svg>Settings</span
+></svg
 ></a
-><div style="margin-top: 8px; padding: 12px 8px 4px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px;"
-><div style="display: flex; align-items: baseline; justify-content: space-between;"
-><span style="font-size: 12px; color: var(--text-muted);">Spend today</span
-><span style="font-size: 13px; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums;">$3.81 <span style="font-weight: 400; color: var(--text-muted);">of $6.00</span
+><div class="rail-spend" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="3.81" aria-label="Spend today, $3.81 of $6.00, 5 running" title="Spend today $3.81 of $6.00 · 5 running · month $96.31 of $180"
+><span class="rail-spend__track"
+><span class="rail-spend__bar" style="height: 63.5%;"
 ></span
-></div
-><div class="gr-progress" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="3.81" aria-label="Spend today, $3.81 of $6.00"
-><div class="gr-progress__bar" style="width: 63.5%;"
-></div
-></div
-><div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted);"
-><span>5 running</span
-><span>month $96.31 of $180</span
-></div
+></span
+><span class="num">$3.81</span
 ></div
 ></nav
 ></div
-><main style="flex: 999 1 640px; min-width: 0px; display: flex; flex-direction: column;"
-><header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 64px; padding: 12px 24px; box-sizing: border-box; border-bottom: 1px solid var(--line);"
-><a href="chat.html" class="lbl">Chat</a
-><span class="lbl" aria-hidden="true" style="display: inline-flex;"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="m9 18 6-6-6-6"
-></path
-></svg
-></span
-><button type="button" class="switch" aria-haspopup="listbox" aria-expanded="true" aria-controls="chat-picker" title="Switch chat (⌘J)"
-><h1 class="head" style="margin: 0px;">Fix <span class="mono" style="font-size: 13px;">PAY-1423</span> double charge</h1
+><nav aria-label="Chats" class="chatcol"
+><div style="display: flex; align-items: center; gap: 6px; height: 64px; padding: 0px 12px 0px 16px; box-sizing: border-box; border-bottom: 1px solid var(--line);"
+><h2 class="head" style="margin: 0px; flex: 1 1 0%;">Chats <span class="lbl num" style="font-weight: 400;">48</span
+></h2
+><button type="button" aria-label="Filter chats by mode" title="Filter by mode" class="gr-btn gr-btn--ghost gr-btn--sm"
 ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="m6 9 6 6 6-6"
+><path d="M3 6h18M7 12h10M10 18h4"
 ></path
 ></svg
 ></button
-><span class="gr-badge gr-badge--warning"
-><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
-></span>run #128 · waiting for you 6m</span
-><div style="flex: 1 1 0%;"
-></div
-><span class="lbl num" title="this chat $0.06 · run #128 $0.74 of $2.00">$0.06 · run $0.74 of $2</span
-><button type="button" class="gr-btn gr-btn--ghost"
+><button type="button" class="gr-btn gr-btn--secondary gr-btn--sm" title="New chat · ⌘N"
 ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M5 12h14M12 5v14"
 ></path
-></svg>New chat</button
-><button type="button" class="gr-btn gr-btn--secondary"
+></svg>New</button
+></div
+><div style="padding: 10px 10px 2px;"
+><label for="chat-search" style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0px 8px 0px 10px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text-muted);"
 ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><rect width="8" height="8" x="3" y="3" rx="2"
-></rect
-><path d="M7 11v4a2 2 0 0 0 2 2h4"
-></path
-><rect width="8" height="8" x="13" y="13" rx="2"
-></rect
-></svg>Save plan as pipeline</button
-></header
-><div style="position: relative; flex: 1 1 0%; display: flex; flex-wrap: wrap; min-height: 0px;"
-><nav id="chat-picker" class="picker" aria-label="Recent chats"
-><h2 style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); margin: 0px;">Chats</h2
-><div style="display: flex; align-items: center; gap: 4px; margin-bottom: 4px;"
-><label for="chat-search" style="flex: 1 1 0%; min-width: 0px; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0px 8px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text-muted);"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><circle cx="11" cy="11" r="8"
 ></circle
 ><path d="m21 21-4.3-4.3"
 ></path
 ></svg
 ><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px);">Search chats</span
-><input id="chat-search" type="search" placeholder="Search 48 chats" style="flex: 1 1 0%; min-width: 0px; border: 0px; background: transparent; color: var(--text); font: inherit; font-size: 12px; outline: none;"
-><kbd class="gr-kbd">esc</kbd
+><input id="chat-search" type="search" placeholder="Search chats" style="flex: 1 1 0%; min-width: 0px; border: 0px; background: transparent; color: var(--text); font: inherit; font-size: 12px; outline: none;"
+><kbd class="gr-kbd">/</kbd
 ></label
-><button type="button" aria-label="Filter chats by mode" class="gr-btn gr-btn--ghost gr-btn--sm" style="flex: none; width: 28px; height: 28px; padding: 0px; justify-content: center;"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="M3 6h18M7 12h10M10 18h4"
-></path
-></svg
-></button
 ></div
-><div class="group">Today</div
-><a href="chat.html" class="crow" aria-current="page" style="background: var(--surface-hover); box-shadow: inset 2px 0 0 var(--accent); color: var(--accent-text);"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><div style="display: flex; flex-direction: column; gap: 1px; padding: 0px 8px;"
+><div class="group">Needs you · 3</div
+><a href="chat.html" class="crow" aria-current="page"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon" style="color: var(--accent-text);"
 ><path d="M16 3h5v5"
 ></path
 ><path d="M8 3H3v5"
@@ -571,23 +485,12 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></path
 ></svg
 ><span class="ctitle">Fix PAY-1423 double charge</span
-><span class="cmeta" title="Orchestrator · run #128 · waiting 6m" style="color: var(--warning);"
+><span class="cmeta" title="Orchestrator · run #128 · waiting 6m"
 ><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
 ></span>6m</span
 ></a
 ><a href="chat.html" class="crow"
-><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"
-><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
-></path
-></svg
-><span class="ctitle">Summarise the Slack thread</span
-><span class="cmeta" title="Direct · running · $0.02 of $0.50"
-><span class="gr-dot gr-dot--running gr-dot--sm" aria-hidden="true"
-></span
-></span
-></a
-><a href="chat.html" class="crow"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M16 3h5v5"
 ></path
 ><path d="M8 3H3v5"
@@ -598,12 +501,12 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></path
 ></svg
 ><span class="ctitle">Refund webhook times out</span
-><span class="cmeta" title="Orchestrator · run #129 · waiting 3m" style="color: var(--warning);"
+><span class="cmeta" title="Orchestrator · run #129 · waiting 3m"
 ><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
 ></span>3m</span
 ></a
 ><a href="chat.html" class="crow"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><rect width="8" height="8" x="3" y="3" rx="2"
 ></rect
 ><path d="M7 11v4a2 2 0 0 0 2 2h4"
@@ -612,14 +515,24 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></rect
 ></svg
 ><span class="ctitle">Blog: retries explained</span
-><span class="cmeta" title="Pipeline · Content drafts · #127 · waiting" style="color: var(--warning);"
+><span class="cmeta" title="Pipeline · Content drafts · #127"
 ><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
-></span
-></span
+></span>#127</span
 ></a
-><div class="group">Yesterday</div
+><div class="group">Running · 1</div
 ><a href="chat.html" class="crow"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+></path
+></svg
+><span class="ctitle">Summarise the Slack thread</span
+><span class="cmeta" title="Direct · running · $0.02 of $0.50"
+><span class="gr-dot gr-dot--running gr-dot--sm" aria-hidden="true"
+></span>$0.02</span
+></a
+><div class="group">Earlier</div
+><a href="chat.html" class="crow"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M12 8V4H8"
 ></path
 ><rect width="16" height="12" x="4" y="8" rx="2"
@@ -628,19 +541,18 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></path
 ></svg
 ><span class="ctitle">Why does Fixer add tables?</span
-><span class="cmeta" title="Agent · Fixer · $0.04">$0.04</span
+><span class="cmeta" title="Agent · Fixer · $0.04 · yesterday">Tue</span
 ></a
 ><a href="chat.html" class="crow"
-><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
 ></path
 ></svg
 ><span class="ctitle">Weekly digest: shorter intro</span
-><span class="cmeta" title="Direct · $0.01">$0.01</span
+><span class="cmeta" title="Direct · $0.01 · yesterday">Tue</span
 ></a
-><div class="group">Mon, Nov 23</div
 ><a href="chat.html" class="crow"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M16 3h5v5"
 ></path
 ><path d="M8 3H3v5"
@@ -651,10 +563,10 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></path
 ></svg
 ><span class="ctitle">Hotfix flow for prod bugs</span
-><span class="cmeta" title="Orchestrator · saved as Draft v1" style="color: var(--accent-text);">Draft</span
+><span class="cmeta" title="Orchestrator · saved as Draft v1 · Mon, Nov 23" style="color: var(--accent-text);">Draft</span
 ></a
 ><a href="chat.html" class="crow"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M12 8V4H8"
 ></path
 ><rect width="16" height="12" x="4" y="8" rx="2"
@@ -663,18 +575,39 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></path
 ></svg
 ><span class="ctitle">Reviewer: tighter PR summaries</span
-><span class="cmeta" title="Agent · Reviewer · $0.02">$0.02</span
+><span class="cmeta" title="Agent · Reviewer · $0.02 · Mon, Nov 23">Mon</span
 ></a
-><div style="display: flex; align-items: center; gap: 4px; margin: 6px -8px -8px; padding: 6px 8px; border-top: 1px solid var(--line);"
-><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" style="color: var(--text-muted);">Show 40 older</button
-><div style="flex: 1 1 0%;"
-></div
-><span class="lbl" style="display: inline-flex; align-items: center; gap: 4px;"
-><kbd class="gr-kbd">↑</kbd
-><kbd class="gr-kbd">↓</kbd> open <kbd class="gr-kbd">↵</kbd
-></span
+><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" style="justify-content: flex-start; margin: 4px 0px 0px; color: var(--text-muted);">Show 40 older</button
 ></div
 ></nav
+><main style="flex: 999 1 640px; min-width: 0px; display: flex; flex-direction: column;"
+><header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 64px; padding: 12px 24px; box-sizing: border-box; border-bottom: 1px solid var(--line);"
+><a href="chat.html" class="lbl">Chat</a
+><span class="lbl" aria-hidden="true" style="display: inline-flex;"
+><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="m9 18 6-6-6-6"
+></path
+></svg
+></span
+><h1 class="head" style="margin: 0px;">Fix <span class="mono" style="font-size: 13px;">PAY-1423</span> double charge</h1
+><span class="gr-badge gr-badge--accent">Orchestrator</span
+><span class="gr-badge gr-badge--warning"
+><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
+></span>run #128 · waiting for you 6m</span
+><div style="flex: 1 1 0%;"
+></div
+><span class="lbl num">this chat $0.06 · run $0.74 of $2.00</span
+><button type="button" class="gr-btn gr-btn--secondary"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><rect width="8" height="8" x="3" y="3" rx="2"
+></rect
+><path d="M7 11v4a2 2 0 0 0 2 2h4"
+></path
+><rect width="8" height="8" x="13" y="13" rx="2"
+></rect
+></svg>Save plan as pipeline</button
+></header
+><div style="flex: 1 1 0%; display: flex; flex-wrap: wrap; min-height: 0px;"
 ><section aria-label="Conversation" style="flex: 999 1 520px; min-width: 0px; display: flex; flex-direction: column;"
 ><div style="flex: 1 1 0%; padding: 24px; display: flex; flex-direction: column; gap: 20px; max-width: 760px; width: 100%; box-sizing: border-box;"
 ><div style="display: flex; align-items: center; gap: 12px;"
@@ -1060,11 +993,20 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><p style="margin: 0px;">In your screenshot the two lines are the first attempt and the retry, both with status <span class="mono">captured</span>. B reuses one key, so the provider would collapse them into one line.</p
 ></div
 ></div
-><form aria-label="Message composer" style="margin: 0px; padding: 12px 24px 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; background: var(--bg-sidebar);"
-><label for="chat-msg" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px);">Message the Orchestrator</label
-><div class="compose" style="max-width: 712px;"
-><div class="chips" aria-label="Attached to this message"
-><span class="achip"
+><form aria-label="Message composer" style="margin: 0px; padding: 16px 24px 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; background: var(--bg-sidebar);"
+><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;"
+><div role="group" aria-label="Chat mode" style="display: flex; padding: 2px; gap: 2px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface-raised);"
+><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" aria-pressed="false" style="background: transparent;">Direct</button
+><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" aria-pressed="false" style="background: transparent;">Agent</button
+><button type="button" class="gr-btn gr-btn--sm gr-btn--secondary" aria-pressed="true" style="background: var(--surface-hover);">Orchestrator</button
+><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" aria-pressed="false" style="background: transparent;">Pipeline</button
+></div
+><span class="lbl" style="flex: 1 1 240px;">Orchestrator plans steps and starts agents. You approve the plan first.</span
+></div
+><label for="chat-msg" class="lbl">Message the Orchestrator</label
+><div class="compose"
+><div class="tray" aria-label="Screenshots attached to this message"
+><div class="att"
 ><span class="shot"
 ><span class="s-bar"
 ></span
@@ -1086,18 +1028,19 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></span
 ><span class="s-hl" style="top:52%;left:24%;width:68%;height:28%;"
 ></span
-></span
-><span class="att-name"
-><span style="color:var(--text);">checkout-error.png</span> <span class="lbl num">1.4k</span
-></span
-><button type="button" class="xbtn" aria-label="Remove checkout-error.png"
+><span class="shot-tag">1280×800</span
+><button type="button" class="shot-x" aria-label="Remove checkout-error.png"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M18 6 6 18M6 6l12 12"
 ></path
 ></svg
 ></button
 ></span
-><span class="achip"
+><span class="att-name"
+><span style="color:var(--text);">checkout-error.png</span> <span class="lbl num">≈ 1.4k</span
+></span
+></div
+><div class="att"
 ><span class="shot"
 ><span class="s-bar"
 ></span
@@ -1119,48 +1062,79 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></span
 ><span class="s-hl" style="top:26%;left:24%;width:40%;height:22%;"
 ></span
-></span
-><span class="att-name"
-><span style="color:var(--text);">Screenshot 11.49</span> <span class="lbl num">0.8k</span
-></span
-><button type="button" class="xbtn" aria-label="Remove Screenshot 11.49"
+><span class="shot-tag">980×620</span
+><button type="button" class="shot-x" aria-label="Remove Screenshot 11.49"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M18 6 6 18M6 6l12 12"
 ></path
 ></svg
 ></button
 ></span
+><span class="att-name"
+><span style="color:var(--text);">Screenshot 11.49</span> <span class="lbl num">pasted · ≈ 0.8k</span
+></span
 ></div
-><textarea id="chat-msg" rows="2" placeholder="Message the Orchestrator · @ to steer an agent · / for commands">The second screenshot is the receipt the customer got. Does B stop this double line?</textarea
-><div class="cbar" style="border-top: 0px; padding: 4px 6px 6px;"
-><button type="button" class="ibtn" aria-label="Attach an image, file or run (or paste with ⌘V)" title="Attach · or paste with ⌘V"
-><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="M5 12h14M12 5v14"
+><button type="button" class="drop" aria-label="Add an image"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><rect width="18" height="18" x="3" y="3" rx="2"
+></rect
+><circle cx="9" cy="9" r="2"
+></circle
+><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"
 ></path
 ></svg
+><span>Drop or paste <kbd class="gr-kbd">⌘</kbd
+><kbd class="gr-kbd">V</kbd
+></span
+><span style="color:var(--text-disabled);">PNG, JPG, WebP · 3 more</span
 ></button
-><button type="button" class="modepick" aria-haspopup="listbox" title="Orchestrator plans steps and starts agents. You approve the plan first."
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon" style="color: var(--accent-text);"
-><path d="M16 3h5v5"
+></div
+><textarea id="chat-msg" rows="3" placeholder="Reply, steer an agent with @, paste a screenshot, or type / for commands">The second screenshot is the receipt the customer got. Does B stop this double line?</textarea
+><div class="cbar"
+><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><rect width="18" height="18" x="3" y="3" rx="2"
+></rect
+><circle cx="9" cy="9" r="2"
+></circle
+><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"
 ></path
-><path d="M8 3H3v5"
-></path
-><path d="M12 22v-8.3a4 4 0 0 0-1.17-2.87L3 3"
-></path
-><path d="m15 9 6-6"
-></path
-></svg>Orchestrator<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon" style="color: var(--text-muted);"
-><path d="m6 9 6 6 6-6"
-></path
-></svg
-></button
+></svg>Add image</button
+><span class="lbl" style="display: inline-flex; align-items: center; gap: 4px;">or paste one from any screenshot tool <kbd class="gr-kbd">⌘</kbd
+><kbd class="gr-kbd">V</kbd
+></span
 ><div style="flex: 1 1 0%;"
 ></div
-><span class="lbl num" title="2 images in prompt layer 6 · Opus 5.5">≈ 2.2k · $0.02</span
-><button type="button" class="gr-btn gr-btn--primary gr-btn--sm" aria-label="Send (⌘↵)"
->Send <kbd class="gr-kbd" style="background: transparent; border-color: currentColor; color: inherit; opacity: .7;">⌘↵</kbd
-></button
+><span class="lbl num">2 images · ≈ 2.2k tokens</span
 ></div
+></div
+><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px;"
+><span class="lbl" style="display: inline-flex; align-items: center; gap: 4px; margin-right: 2px;"
+><kbd class="gr-kbd">/</kbd> commands</span
+><span class="cmd">/run <span>a pipeline</span
+></span
+><span class="cmd">/steer @agent <span>mid-run</span
+></span
+><span class="cmd">/pick A <span>at a gate</span
+></span
+><span class="cmd">/remember <span>save a note</span
+></span
+><span class="cmd">/budget <span>set a limit</span
+></span
+></div
+><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;"
+><button type="button" class="gr-btn gr-btn--ghost gr-btn--sm"
+><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="M5 12h14M12 5v14"
+></path
+></svg>Add context</button
+><span class="lbl num">Opus 5.5 reads images · about $0.02 per reply</span
+><div style="flex: 1 1 0%;"
+></div
+><span class="lbl" style="display: inline-flex; align-items: center; gap: 4px;"
+><kbd class="gr-kbd">⌘</kbd
+><kbd class="gr-kbd">↵</kbd> send</span
+><button type="button" class="gr-btn gr-btn--primary">Send</button
 ></div
 ></form
 ></section
