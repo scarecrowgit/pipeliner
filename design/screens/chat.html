@@ -313,6 +313,24 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:136px;height:84px;box-sizing:border-box;border:1px dashed var(--line-strong);border-radius:var(--radius-md);color:var(--text-muted);font-size:12px;line-height:16px;text-align:center;background:transparent;cursor:pointer}
 .drop:hover{border-color:var(--accent-ring);color:var(--text-secondary);background:var(--accent-glow)}
 .cbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border-top:1px solid var(--line)}
+.switch{display:inline-flex;align-items:center;gap:6px;min-width:0;height:32px;margin-left:-8px;padding:0 6px 0 8px;border:1px solid transparent;border-radius:var(--radius-md);background:transparent;color:var(--text-secondary);font:inherit;cursor:pointer}
+.switch:hover,.switch[aria-expanded="true"]{background:var(--surface-raised);border-color:var(--line-strong)}
+.picker{position:absolute;z-index:5;top:6px;left:24px;width:360px;box-sizing:border-box;padding:8px;display:flex;flex-direction:column;gap:1px;border:1px solid var(--line-strong);border-radius:var(--radius-lg);background:var(--surface);box-shadow:0 12px 32px var(--scrim);animation:gr-reveal-in var(--duration-enter) var(--ease-out) both}
+.picker .crow{height:30px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 8px 0}
+.achip{display:inline-flex;align-items:center;gap:6px;max-width:220px;height:28px;padding:0 2px 0 3px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg);font-size:12px;color:var(--text-secondary)}
+.achip .shot{width:30px;height:22px;flex:none;border-radius:var(--radius-sm)}
+.achip .shot .s-bar{height:4px}
+.achip .shot .s-side{top:4px}
+.achip .shot .s-ln{height:2px}
+.achip .shot .s-hl{border-width:1px}
+.achip .att-name{flex:1 1 0%;min-width:0}
+.achip .xbtn{width:20px;height:20px}
+.compose textarea{min-height:44px}
+.ibtn{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:var(--radius-md);background:transparent;color:var(--text-muted);cursor:pointer}
+.ibtn:hover{background:var(--surface-hover);color:var(--text)}
+.modepick{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 8px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg);color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+.modepick:hover{border-color:var(--line-strong)}
 </style>
 </head>
 <body>
@@ -490,14 +508,19 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></path
 ></svg
 ></span
+><button type="button" class="switch" aria-haspopup="listbox" aria-expanded="true" aria-controls="chat-picker" title="Switch chat (⌘J)"
 ><h1 class="head" style="margin: 0px;">Fix <span class="mono" style="font-size: 13px;">PAY-1423</span> double charge</h1
-><span class="gr-badge gr-badge--accent">Orchestrator</span
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="m6 9 6 6 6-6"
+></path
+></svg
+></button
 ><span class="gr-badge gr-badge--warning"
 ><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
 ></span>run #128 · waiting for you 6m</span
 ><div style="flex: 1 1 0%;"
 ></div
-><span class="lbl num">this chat $0.06 · run $0.74 of $2.00</span
+><span class="lbl num" title="this chat $0.06 · run #128 $0.74 of $2.00">$0.06 · run $0.74 of $2</span
 ><button type="button" class="gr-btn gr-btn--ghost"
 ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M5 12h14M12 5v14"
@@ -513,8 +536,8 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></rect
 ></svg>Save plan as pipeline</button
 ></header
-><div style="flex: 1 1 0%; display: flex; flex-wrap: wrap; min-height: 0px;"
-><nav aria-label="Recent chats" style="flex: 0 0 240px; width: 240px; box-sizing: border-box; border-right: 1px solid var(--line); padding: 12px 8px; display: flex; flex-direction: column; gap: 1px;"
+><div style="position: relative; flex: 1 1 0%; display: flex; flex-wrap: wrap; min-height: 0px;"
+><nav id="chat-picker" class="picker" aria-label="Recent chats"
 ><h2 style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); margin: 0px;">Chats</h2
 ><div style="display: flex; align-items: center; gap: 4px; margin-bottom: 4px;"
 ><label for="chat-search" style="flex: 1 1 0%; min-width: 0px; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0px 8px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text-muted);"
@@ -526,6 +549,7 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></svg
 ><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px);">Search chats</span
 ><input id="chat-search" type="search" placeholder="Search 48 chats" style="flex: 1 1 0%; min-width: 0px; border: 0px; background: transparent; color: var(--text); font: inherit; font-size: 12px; outline: none;"
+><kbd class="gr-kbd">esc</kbd
 ></label
 ><button type="button" aria-label="Filter chats by mode" class="gr-btn gr-btn--ghost gr-btn--sm" style="flex: none; width: 28px; height: 28px; padding: 0px; justify-content: center;"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
@@ -641,7 +665,15 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><span class="ctitle">Reviewer: tighter PR summaries</span
 ><span class="cmeta" title="Agent · Reviewer · $0.02">$0.02</span
 ></a
-><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" style="justify-content: flex-start; margin: 4px 0px 0px; padding: 0px 8px; color: var(--text-muted);">Show 40 older</button
+><div style="display: flex; align-items: center; gap: 4px; margin: 6px -8px -8px; padding: 6px 8px; border-top: 1px solid var(--line);"
+><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" style="color: var(--text-muted);">Show 40 older</button
+><div style="flex: 1 1 0%;"
+></div
+><span class="lbl" style="display: inline-flex; align-items: center; gap: 4px;"
+><kbd class="gr-kbd">↑</kbd
+><kbd class="gr-kbd">↓</kbd> open <kbd class="gr-kbd">↵</kbd
+></span
+></div
 ></nav
 ><section aria-label="Conversation" style="flex: 999 1 520px; min-width: 0px; display: flex; flex-direction: column;"
 ><div style="flex: 1 1 0%; padding: 24px; display: flex; flex-direction: column; gap: 20px; max-width: 760px; width: 100%; box-sizing: border-box;"
@@ -1028,20 +1060,11 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><p style="margin: 0px;">In your screenshot the two lines are the first attempt and the retry, both with status <span class="mono">captured</span>. B reuses one key, so the provider would collapse them into one line.</p
 ></div
 ></div
-><form aria-label="Message composer" style="margin: 0px; padding: 16px 24px 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; background: var(--bg-sidebar);"
-><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;"
-><div role="group" aria-label="Chat mode" style="display: flex; padding: 2px; gap: 2px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface-raised);"
-><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" aria-pressed="false" style="background: transparent;">Direct</button
-><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" aria-pressed="false" style="background: transparent;">Agent</button
-><button type="button" class="gr-btn gr-btn--sm gr-btn--secondary" aria-pressed="true" style="background: var(--surface-hover);">Orchestrator</button
-><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" aria-pressed="false" style="background: transparent;">Pipeline</button
-></div
-><span class="lbl" style="flex: 1 1 240px;">Orchestrator plans steps and starts agents. You approve the plan first.</span
-></div
-><label for="chat-msg" class="lbl">Message the Orchestrator</label
-><div class="compose"
-><div class="tray" aria-label="Screenshots attached to this message"
-><div class="att"
+><form aria-label="Message composer" style="margin: 0px; padding: 12px 24px 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; background: var(--bg-sidebar);"
+><label for="chat-msg" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px);">Message the Orchestrator</label
+><div class="compose" style="max-width: 712px;"
+><div class="chips" aria-label="Attached to this message"
+><span class="achip"
 ><span class="shot"
 ><span class="s-bar"
 ></span
@@ -1063,19 +1086,18 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></span
 ><span class="s-hl" style="top:52%;left:24%;width:68%;height:28%;"
 ></span
-><span class="shot-tag">1280×800</span
-><button type="button" class="shot-x" aria-label="Remove checkout-error.png"
+></span
+><span class="att-name"
+><span style="color:var(--text);">checkout-error.png</span> <span class="lbl num">1.4k</span
+></span
+><button type="button" class="xbtn" aria-label="Remove checkout-error.png"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M18 6 6 18M6 6l12 12"
 ></path
 ></svg
 ></button
 ></span
-><span class="att-name"
-><span style="color:var(--text);">checkout-error.png</span> <span class="lbl num">≈ 1.4k</span
-></span
-></div
-><div class="att"
+><span class="achip"
 ><span class="shot"
 ><span class="s-bar"
 ></span
@@ -1097,79 +1119,48 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></span
 ><span class="s-hl" style="top:26%;left:24%;width:40%;height:22%;"
 ></span
-><span class="shot-tag">980×620</span
-><button type="button" class="shot-x" aria-label="Remove Screenshot 11.49"
+></span
+><span class="att-name"
+><span style="color:var(--text);">Screenshot 11.49</span> <span class="lbl num">0.8k</span
+></span
+><button type="button" class="xbtn" aria-label="Remove Screenshot 11.49"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M18 6 6 18M6 6l12 12"
 ></path
 ></svg
 ></button
 ></span
-><span class="att-name"
-><span style="color:var(--text);">Screenshot 11.49</span> <span class="lbl num">pasted · ≈ 0.8k</span
-></span
 ></div
-><button type="button" class="drop" aria-label="Add an image"
-><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><rect width="18" height="18" x="3" y="3" rx="2"
-></rect
-><circle cx="9" cy="9" r="2"
-></circle
-><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"
-></path
-></svg
-><span>Drop or paste <kbd class="gr-kbd">⌘</kbd
-><kbd class="gr-kbd">V</kbd
-></span
-><span style="color:var(--text-disabled);">PNG, JPG, WebP · 3 more</span
-></button
-></div
-><textarea id="chat-msg" rows="3" placeholder="Reply, steer an agent with @, paste a screenshot, or type / for commands">The second screenshot is the receipt the customer got. Does B stop this double line?</textarea
-><div class="cbar"
-><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost"
-><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><rect width="18" height="18" x="3" y="3" rx="2"
-></rect
-><circle cx="9" cy="9" r="2"
-></circle
-><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"
-></path
-></svg>Add image</button
-><span class="lbl" style="display: inline-flex; align-items: center; gap: 4px;">or paste one from any screenshot tool <kbd class="gr-kbd">⌘</kbd
-><kbd class="gr-kbd">V</kbd
-></span
-><div style="flex: 1 1 0%;"
-></div
-><span class="lbl num">2 images · ≈ 2.2k tokens</span
-></div
-></div
-><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px;"
-><span class="lbl" style="display: inline-flex; align-items: center; gap: 4px; margin-right: 2px;"
-><kbd class="gr-kbd">/</kbd> commands</span
-><span class="cmd">/run <span>a pipeline</span
-></span
-><span class="cmd">/steer @agent <span>mid-run</span
-></span
-><span class="cmd">/pick A <span>at a gate</span
-></span
-><span class="cmd">/remember <span>save a note</span
-></span
-><span class="cmd">/budget <span>set a limit</span
-></span
-></div
-><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;"
-><button type="button" class="gr-btn gr-btn--ghost gr-btn--sm"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><textarea id="chat-msg" rows="2" placeholder="Message the Orchestrator · @ to steer an agent · / for commands">The second screenshot is the receipt the customer got. Does B stop this double line?</textarea
+><div class="cbar" style="border-top: 0px; padding: 4px 6px 6px;"
+><button type="button" class="ibtn" aria-label="Attach an image, file or run (or paste with ⌘V)" title="Attach · or paste with ⌘V"
+><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M5 12h14M12 5v14"
 ></path
-></svg>Add context</button
-><span class="lbl num">Opus 5.5 reads images · about $0.02 per reply</span
+></svg
+></button
+><button type="button" class="modepick" aria-haspopup="listbox" title="Orchestrator plans steps and starts agents. You approve the plan first."
+><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon" style="color: var(--accent-text);"
+><path d="M16 3h5v5"
+></path
+><path d="M8 3H3v5"
+></path
+><path d="M12 22v-8.3a4 4 0 0 0-1.17-2.87L3 3"
+></path
+><path d="m15 9 6-6"
+></path
+></svg>Orchestrator<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon" style="color: var(--text-muted);"
+><path d="m6 9 6 6 6-6"
+></path
+></svg
+></button
 ><div style="flex: 1 1 0%;"
 ></div
-><span class="lbl" style="display: inline-flex; align-items: center; gap: 4px;"
-><kbd class="gr-kbd">⌘</kbd
-><kbd class="gr-kbd">↵</kbd> send</span
-><button type="button" class="gr-btn gr-btn--primary">Send</button
+><span class="lbl num" title="2 images in prompt layer 6 · Opus 5.5">≈ 2.2k · $0.02</span
+><button type="button" class="gr-btn gr-btn--primary gr-btn--sm" aria-label="Send (⌘↵)"
+>Send <kbd class="gr-kbd" style="background: transparent; border-color: currentColor; color: inherit; opacity: .7;">⌘↵</kbd
+></button
+></div
 ></div
 ></form
 ></section
