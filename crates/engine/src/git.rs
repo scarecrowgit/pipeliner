@@ -251,10 +251,14 @@ pub fn merge_pr(cwd: &Path, url: &str, method: &str) -> Result<String> {
 
 /// `OPEN`, `MERGED` or `CLOSED`; None when gh can't tell.
 pub fn pr_state(cwd: &Path, url: &str) -> Option<String> {
-    run(cwd, "gh", &["pr", "view", url, "--json", "state", "-q", ".state"])
-        .ok()
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
+    run(
+        cwd,
+        "gh",
+        &["pr", "view", url, "--json", "state", "-q", ".state"],
+    )
+    .ok()
+    .map(|s| s.trim().to_string())
+    .filter(|s| !s.is_empty())
 }
 
 pub fn slug(s: &str) -> String {
@@ -289,10 +293,30 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let g = |args: &[&str]| git(&dir, args).unwrap();
         g(&["init", "-q", "-b", "main"]);
-        g(&["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "a"]);
+        g(&[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "a",
+        ]);
         let start = g(&["rev-parse", "HEAD"]);
         g(&["checkout", "-q", "-b", "work"]);
-        g(&["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "b"]);
+        g(&[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "b",
+        ]);
         assert_eq!(fork_point(&dir, "main").as_deref(), Some(start.as_str()));
         assert_eq!(fork_point(&dir, ""), None);
         let _ = std::fs::remove_dir_all(&dir);

@@ -194,7 +194,11 @@ fn execute_inner(ctx: &ToolContext, name: &str, args: &Value) -> Result<String> 
     match name {
         "read_file" => {
             let base = cwd()?;
-            match args.get("files").and_then(|f| f.as_array()).filter(|f| !f.is_empty()) {
+            match args
+                .get("files")
+                .and_then(|f| f.as_array())
+                .filter(|f| !f.is_empty())
+            {
                 Some(files) => Ok(read_many(&base, files)),
                 None => read_text(
                     &resolve(&base, arg(args, "path")?),
@@ -205,7 +209,11 @@ fn execute_inner(ctx: &ToolContext, name: &str, args: &Value) -> Result<String> 
         }
         "find_files" => {
             let base = cwd()?;
-            find_files(&base, arg(args, "pattern")?, args["path"].as_str().unwrap_or("."))
+            find_files(
+                &base,
+                arg(args, "pattern")?,
+                args["path"].as_str().unwrap_or("."),
+            )
         }
         "list_dir" => {
             let base = cwd()?;
@@ -511,7 +519,11 @@ fn find_files(base: &Path, pattern: &str, path: &str) -> Result<String> {
         return Ok(format!("No files match `{pattern}` under {path}."));
     }
     let n = hits.len();
-    let mut out = hits.into_iter().take(FIND_MAX).collect::<Vec<_>>().join("\n");
+    let mut out = hits
+        .into_iter()
+        .take(FIND_MAX)
+        .collect::<Vec<_>>()
+        .join("\n");
     if n > FIND_MAX {
         out.push_str(&format!("\n… {} more; narrow the pattern", n - FIND_MAX));
     }
@@ -543,12 +555,19 @@ pub fn edits_of(args: &Value) -> Result<Vec<Edit>> {
 
 /// Applies `edits` in order. Returns the new text and, per edit, the line (1-based, in the
 /// text as it was when that edit applied) where its first replacement starts.
-pub fn apply_edits(text: &str, edits: &[Edit]) -> std::result::Result<(String, Vec<usize>), String> {
+pub fn apply_edits(
+    text: &str,
+    edits: &[Edit],
+) -> std::result::Result<(String, Vec<usize>), String> {
     let mut text = text.to_string();
     let mut lines = vec![];
     let many = edits.len() > 1;
     for (i, e) in edits.iter().enumerate() {
-        let which = if many { format!("edit {}: ", i + 1) } else { String::new() };
+        let which = if many {
+            format!("edit {}: ", i + 1)
+        } else {
+            String::new()
+        };
         if e.old.is_empty() {
             return Err(format!("{which}`old` is empty"));
         }
@@ -576,7 +595,11 @@ pub fn apply_edits(text: &str, edits: &[Edit]) -> std::result::Result<(String, V
 
 /// "line 42", "lines 42, 87".
 fn edited_lines_note(lines: &[usize]) -> String {
-    let list = lines.iter().map(|l| l.to_string()).collect::<Vec<_>>().join(", ");
+    let list = lines
+        .iter()
+        .map(|l| l.to_string())
+        .collect::<Vec<_>>()
+        .join(", ");
     if lines.len() == 1 {
         format!("line {list}")
     } else {
@@ -666,9 +689,11 @@ pub fn describe_call(name: &str, arguments: &str) -> String {
         "write_file" => format!("{} · {} lines", s("path"), s("content").lines().count()),
         "run_command" => first_line(&s("command")),
         _ => {
-            let pick = ["path", "command", "pattern", "query", "title", "name", "url"]
-                .iter()
-                .find_map(|k| args[*k].as_str().map(first_line));
+            let pick = [
+                "path", "command", "pattern", "query", "title", "name", "url",
+            ]
+            .iter()
+            .find_map(|k| args[*k].as_str().map(first_line));
             pick.or_else(|| {
                 args.as_object()
                     .and_then(|m| m.values().find_map(|v| v.as_str().map(first_line)))
@@ -960,7 +985,11 @@ mod tests {
     fn run_command_without_a_working_folder() {
         for access in [ToolAccess::ReadAndRun, ToolAccess::Full] {
             let c = ctx_with(None, access);
-            let out = execute(&c, "run_command", &json!({"command":"cat /dev/null; echo ok-$((1+1))"}));
+            let out = execute(
+                &c,
+                "run_command",
+                &json!({"command":"cat /dev/null; echo ok-$((1+1))"}),
+            );
             assert!(out.contains("exit code 0") && out.contains("ok-2"), "{out}");
             assert!(!out.contains(FILE_TOOLS_HINT), "{out}");
         }
@@ -970,7 +999,10 @@ mod tests {
                 "run_command",
                 &json!({"command":"echo hi"}),
             );
-            assert!(out.starts_with("Error:") && out.contains("not allowed"), "{out}");
+            assert!(
+                out.starts_with("Error:") && out.contains("not allowed"),
+                "{out}"
+            );
         }
     }
 
@@ -1000,7 +1032,10 @@ mod tests {
         let c = ctx(&d);
         let one = execute(&c, "read_file", &json!({"path":"shot.png"}));
         assert!(one.contains("image/png, 640×480"), "{one}");
-        assert_eq!(marked_images(&one), vec![d.join("shot.png").canonicalize().unwrap()]);
+        assert_eq!(
+            marked_images(&one),
+            vec![d.join("shot.png").canonicalize().unwrap()]
+        );
         let many = execute(
             &c,
             "read_file",
@@ -1070,7 +1105,10 @@ mod tests {
         );
         assert!(out.contains("==> a.txt (lines 2–2) <=="), "{out}");
         assert!(out.contains("    2\ta2") && !out.contains("a1"), "{out}");
-        assert!(out.contains("==> b.txt <==") && out.contains("    2\tb2"), "{out}");
+        assert!(
+            out.contains("==> b.txt <==") && out.contains("    2\tb2"),
+            "{out}"
+        );
         assert!(out.contains("==> nope.txt <==\nError:"), "{out}");
         // The single-file form still works.
         assert!(execute(&ctx(&d), "read_file", &json!({"path":"b.txt"})).contains("b1"));
@@ -1100,7 +1138,10 @@ mod tests {
             &json!({"path":"f.rs","edits":[{"old":"two","new":"TWO"},{"old":"three","new":"3"}]}),
         );
         assert_eq!(out, "Edited f.rs: lines 2, 3");
-        assert_eq!(std::fs::read_to_string(d.join("f.rs")).unwrap(), "one\nTWO\n3\n");
+        assert_eq!(
+            std::fs::read_to_string(d.join("f.rs")).unwrap(),
+            "one\nTWO\n3\n"
+        );
         // A failing edit leaves the file as it was.
         let out = execute(
             &ctx(&d),
@@ -1109,9 +1150,16 @@ mod tests {
         );
         assert!(out.starts_with("Error: edit 2: `old` not found"), "{out}");
         assert!(out.contains("nothing was written"), "{out}");
-        assert_eq!(std::fs::read_to_string(d.join("f.rs")).unwrap(), "one\nTWO\n3\n");
+        assert_eq!(
+            std::fs::read_to_string(d.join("f.rs")).unwrap(),
+            "one\nTWO\n3\n"
+        );
         // Single old/new form.
-        let out = execute(&ctx(&d), "edit_file", &json!({"path":"f.rs","old":"one","new":"1"}));
+        let out = execute(
+            &ctx(&d),
+            "edit_file",
+            &json!({"path":"f.rs","old":"one","new":"1"}),
+        );
         assert_eq!(out, "Edited f.rs: line 1");
     }
 
@@ -1139,19 +1187,31 @@ mod tests {
     #[test]
     fn describes_calls_and_turns_edits_into_diffs() {
         assert_eq!(
-            describe_call("read_file", r#"{"files":[{"path":"a.rs","offset":10,"limit":5},{"path":"b.rs"}]}"#),
+            describe_call(
+                "read_file",
+                r#"{"files":[{"path":"a.rs","offset":10,"limit":5},{"path":"b.rs"}]}"#
+            ),
             "a.rs:10–14, b.rs"
         );
         assert_eq!(describe_call("read_file", r#"{"path":"a.rs"}"#), "a.rs");
         assert_eq!(
-            describe_call("search", r#"{"pattern":"fn x","path":"crates","glob":"*.rs"}"#),
+            describe_call(
+                "search",
+                r#"{"pattern":"fn x","path":"crates","glob":"*.rs"}"#
+            ),
             "\"fn x\" in crates (*.rs)"
         );
         assert_eq!(
-            describe_call("edit_file", r#"{"path":"a.rs","edits":[{"old":"a","new":"b"},{"old":"c","new":"d"}]}"#),
+            describe_call(
+                "edit_file",
+                r#"{"path":"a.rs","edits":[{"old":"a","new":"b"},{"old":"c","new":"d"}]}"#
+            ),
             "a.rs · 2 edits"
         );
-        assert_eq!(describe_call("run_command", r#"{"command":"cargo test\necho"}"#), "cargo test");
+        assert_eq!(
+            describe_call("run_command", r#"{"command":"cargo test\necho"}"#),
+            "cargo test"
+        );
         let d = call_diff(
             "edit_file",
             r#"{"path":"a.rs","edits":[{"old":"x","new":"y\nz"},{"old":"p","new":"q"}]}"#,

@@ -85,9 +85,14 @@ mod route_tests {
         assert_eq!(Route::parse("Review"), Some(Route::Review { task: None }));
         assert_eq!(
             Route::parse("review:abc"),
-            Some(Route::Review { task: Some("abc".into()) })
+            Some(Route::Review {
+                task: Some("abc".into())
+            })
         );
-        assert_eq!(Route::parse("task:t1"), Some(Route::Task { task: "t1".into() }));
+        assert_eq!(
+            Route::parse("task:t1"),
+            Some(Route::Task { task: "t1".into() })
+        );
         assert_eq!(Route::parse("task"), None);
         assert_eq!(Route::parse("settings:skills"), Some(Route::Settings));
         assert_eq!(Route::from_name("settings:skills"), Some(Route::Settings));

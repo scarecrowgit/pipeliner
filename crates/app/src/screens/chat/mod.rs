@@ -154,8 +154,10 @@ impl ChatScreen {
 
         let app = AppState::global(cx);
         let mut subs =
-            vec![
-                cx.subscribe_in(&app, window, |this, _, ev: &AppEvent, window, cx| match ev {
+            vec![cx.subscribe_in(
+                &app,
+                window,
+                |this, _, ev: &AppEvent, window, cx| match ev {
                     AppEvent::StoreChanged { changes, .. } => this.on_changes(changes, cx),
                     AppEvent::Navigated(Route::Chat { chat }) => {
                         if let Some(id) = chat {
@@ -165,8 +167,8 @@ impl ChatScreen {
                         this.composer.update(cx, |s, cx| s.focus(window, cx));
                     }
                     _ => {}
-                }),
-            ];
+                },
+            )];
 
         let composer = ui::input::composer("Message…", window, cx);
         let search = ui::input::text_input("Search chats", window, cx);

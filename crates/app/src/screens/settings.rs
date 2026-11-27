@@ -21,9 +21,9 @@ use harness_engine::{templates, update};
 use super::prelude::*;
 #[path = "settings_skills.rs"]
 mod skills_ui;
-use skills_ui::SkillsUi;
 use crate::ui::input::{self, InputEvent};
 use crate::ui::select::{self as sel, Options, SelectEvent, SelectOption};
+use skills_ui::SkillsUi;
 
 type Errors = HashMap<String, String>;
 
@@ -502,7 +502,8 @@ impl SettingsScreen {
                 .ok()
                 .and_then(|r| {
                     let (name, slug) = r.split_once(':')?;
-                    name.eq_ignore_ascii_case("settings").then(|| Section::from_slug(slug))?
+                    name.eq_ignore_ascii_case("settings")
+                        .then(|| Section::from_slug(slug))?
                 })
                 .unwrap_or(Section::Models),
             tests: HashMap::new(),

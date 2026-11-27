@@ -235,12 +235,12 @@ impl ChatScreen {
             )
             .when(!text.is_empty(), |d| {
                 // The column's width, so a long URL wraps instead of running past it.
-                d.child(
-                    div()
-                        .w_full()
-                        .min_w_0()
-                        .child(ui::markdown(eid("msg-md", &m.id), text, window, cx)),
-                )
+                d.child(div().w_full().min_w_0().child(ui::markdown(
+                    eid("msg-md", &m.id),
+                    text,
+                    window,
+                    cx,
+                )))
             })
             .when(m.partial, |d| d.child(caret(&m.id)))
             .children(m.tool_calls.iter().map(|c| {
@@ -362,15 +362,16 @@ impl ChatScreen {
                         .border_color(theme::LINE_SUBTLE)
                         .when_some(call, |d, c| {
                             // A successful edit shows as a diff, other calls as their arguments.
-                            let diff = result
-                                .filter(|r| !r.content.starts_with("Error"))
-                                .and_then(|r| {
-                                    harness_engine::tools::call_diff(
-                                        &c.name,
-                                        &c.arguments,
-                                        Some(&r.content),
-                                    )
-                                });
+                            let diff =
+                                result
+                                    .filter(|r| !r.content.starts_with("Error"))
+                                    .and_then(|r| {
+                                        harness_engine::tools::call_diff(
+                                            &c.name,
+                                            &c.arguments,
+                                            Some(&r.content),
+                                        )
+                                    });
                             match diff {
                                 Some(text) => d.child(label("Change")).child(
                                     div()
@@ -379,8 +380,10 @@ impl ChatScreen {
                                         .border_color(theme::LINE)
                                         .overflow_hidden()
                                         .child(
-                                            crate::ui::DiffView::new(crate::ui::ParsedDiff::parse(&text))
-                                                .max_lines(300),
+                                            crate::ui::DiffView::new(crate::ui::ParsedDiff::parse(
+                                                &text,
+                                            ))
+                                            .max_lines(300),
                                         ),
                                 ),
                                 None => d.child(label("Arguments")).child(
