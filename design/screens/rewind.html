@@ -293,32 +293,39 @@ a:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-visible{
 .rw-sec{display:flex;flex-direction:column;gap:10px;padding:16px 24px;border-bottom:1px solid var(--line)}
 .rw-h{display:flex;align-items:baseline;gap:8px;margin:0;font-size:12px;line-height:18px;font-weight:500;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.04em}
 .rw-h .lbl{text-transform:none;letter-spacing:0;font-weight:400}
-.ckpt{display:grid;grid-template-columns:16px 96px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--bg-sidebar);cursor:pointer}
+.ckpts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ckpt{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--bg-sidebar);cursor:pointer;min-width:0}
 .ckpt[aria-checked="true"]{border-color:var(--accent-ring);background:var(--accent-soft)}
 .ckpt .radio{width:14px;height:14px;border-radius:999px;border:1.5px solid var(--text-muted);box-sizing:border-box}
 .ckpt[aria-checked="true"] .radio{border:4px solid var(--accent)}
-.ckpt .t{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.map{display:grid;grid-template-columns:auto 20px auto 20px auto 20px auto;align-items:center;row-gap:8px;padding:14px;border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--bg-sidebar)}
-.nd{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;box-sizing:border-box;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);font-size:12px;line-height:16px;color:var(--text-secondary);white-space:nowrap;justify-self:start}
-.nd--undo{border-color:var(--danger);background:var(--danger-soft);color:var(--diff-del-text)}
-.nd--also{border-color:var(--warning);border-style:dashed;background:var(--warning-soft);color:var(--warning)}
-.nd--keep{color:var(--text)}
-.nd--target{box-shadow:0 0 0 3px var(--danger-soft)}
-.ar{height:1px;background:var(--line-strong);position:relative}
-.ar::after{content:"";position:absolute;right:0;top:-3px;border-left:5px solid var(--line-strong);border-top:3.5px solid transparent;border-bottom:3.5px solid transparent}
-.ar--undo{background:var(--danger)}
-.ar--undo::after{border-left-color:var(--danger)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;line-height:18px;color:var(--text-muted)}
-.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;box-sizing:border-box}
-.led{display:grid;grid-template-columns:18px 150px minmax(0,1fr);gap:4px 10px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line-subtle);font-size:13px;line-height:20px}
-.led:first-of-type{border-top:0}
-.led .k{color:var(--text);font-weight:500}
-.led .k .n{color:var(--text-muted);font-weight:400}
-.led .v{color:var(--text)}
-.led .s{grid-column:3;font-size:12px;line-height:18px;color:var(--text-muted)}
-.git{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px;border-radius:var(--radius-lg);border:1px solid var(--line);background:var(--bg-sidebar)}
-.opt{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:20px;color:var(--text)}
-.opt input{margin:3px 0 0}
+.ckpt .t{font-size:13px;line-height:20px;color:var(--text);font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ckpt .d{grid-column:2 / 4;font-size:12px;line-height:18px;color:var(--text-muted)}
+.sum{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden}
+.sum > div{flex:1 1 0;min-width:0;padding:8px 12px;border-left:1px solid var(--line);background:var(--bg-sidebar)}
+.sum > div:first-child{border-left:0}
+.sum .n{display:block;font-size:20px;line-height:28px;font-weight:600;font-variant-numeric:tabular-nums}
+.sum .l{font-size:12px;line-height:18px;color:var(--text-muted)}
+.grp{border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden}
+.grp + .grp{margin-top:8px}
+.grp-h{display:grid;grid-template-columns:18px 140px minmax(0,1fr);gap:10px;align-items:center;padding:8px 12px;font-size:13px;line-height:20px;background:var(--bg-sidebar)}
+.grp-h .k{font-weight:600;color:var(--text)}
+.grp-h .k .c{color:var(--text-muted);font-weight:400}
+.grp-h .v{color:var(--text-secondary);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.grp--undo{border-color:var(--danger-soft)}
+.grp--undo .grp-h{background:var(--danger-soft)}
+.grp--also{border-color:var(--warning);border-style:dashed}
+.grp--also .grp-h{background:var(--warning-soft)}
+.grp--also .grp-h .k{color:var(--warning)}
+.row{display:grid;grid-template-columns:18px 140px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:7px 12px;border-top:1px solid var(--line-subtle);font-size:12px;line-height:18px;color:var(--text-muted)}
+.row .st{color:var(--text);font-size:13px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .why{min-width:0}
+.row .why b{color:var(--text-secondary);font-weight:500}
+.row .meta{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;margin-left:6px;border-radius:var(--radius-sm, 4px);font-size:11px;line-height:16px;font-weight:500;vertical-align:1px}
+.tag--target{background:var(--danger-soft);color:var(--diff-del-text);border:1px solid var(--danger)}
+.tag--join{background:var(--surface-raised);color:var(--text-secondary);border:1px solid var(--line-strong)}
+.git{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 12px;border-top:1px dashed var(--warning);font-size:12px;line-height:18px;color:var(--text-muted)}
+.opt-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rw-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 24px}
 </style>
 </head>
@@ -1154,7 +1161,7 @@ a:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-visible{
 ></span
 ><div style="flex: 1 1 0%; min-width: 0px;"
 ><h2 id="rw-title" style="margin: 0px; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--text);">Re-run from Design</h2
-><div class="lbl" style="font-size: 13px; line-height: 20px;">Run #131 goes back to a checkpoint before Design. Only Design and the steps after it start over; the rest of the run keeps its work.</div
+><div class="lbl" style="font-size: 13px; line-height: 20px;">Run #131 · Bug triage v14. Design and the steps that depend on it start over; everything else keeps its work.</div
 ></div
 ><button type="button" class="gr-btn gr-btn--ghost gr-btn--sm" aria-label="Close"
 ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
@@ -1164,176 +1171,129 @@ a:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-visible{
 ></button
 ></div
 ><div class="rw-sec"
-><h3 class="rw-h">1 · Go back to<span class="lbl">which attempt of Design to start from</span
+><h3 class="rw-h">Start Design again from<span class="lbl">the list below follows the attempt you pick</span
 ></h3
-><div role="radiogroup" aria-label="Checkpoint" style="display: flex; flex-direction: column; gap: 6px;"
+><div role="radiogroup" aria-label="Checkpoint" class="ckpts"
 ><div role="radio" aria-checked="true" class="ckpt" tabindex="0"
 ><span class="radio" aria-hidden="true"
 ></span
-><span class="mono" style="color: var(--text);">attempt 2</span
-><span class="t" style="color: var(--text);">Before Design re-ran · after your send-back “tighter spacing in the sidebar”</span
+><span class="t">Attempt 2 · before the re-run</span
 ><span class="lbl num">11:20</span
+><span class="d">Keeps your send-back “tighter spacing in the sidebar”</span
 ></div
 ><div role="radio" aria-checked="false" class="ckpt" tabindex="-1"
 ><span class="radio" aria-hidden="true"
 ></span
-><span class="mono">attempt 1</span
-><span class="t">Before Design first ran · also undoes your send-back</span
+><span class="t">Attempt 1 · before the first run</span
 ><span class="lbl num">10:42</span
+><span class="d">Also undoes your send-back</span
 ></div
 ></div
-></div
-><div class="rw-sec"
-><h3 class="rw-h">2 · What starts over<span class="lbl">Design and everything reachable from it</span
-></h3
-><div class="map" role="img" aria-label="Run graph: Triage kept; Design, Pick, Build and Open PR undone; Docs also undone because it shares the worktree; Changelog and Lint kept"
-><span class="nd nd--keep"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon" style="color: var(--success);"
-><path d="M20 6 9 17l-5-5"
-></path
-></svg>Triage</span
-><span class="ar ar--undo"
-></span
-><span class="nd nd--undo nd--target"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
-></path
-><path d="M3 3v5h5"
-></path
-></svg>Design</span
-><span class="ar ar--undo"
-></span
-><span class="nd nd--undo">Pick</span
-><span class="ar ar--undo"
-></span
-><span class="nd nd--undo">Build</span
-><span
-></span
-><span
-></span
-><span
-></span
-><span
-></span
-><span
-></span
-><span
-></span
-><span class="lbl" style="justify-self: start; display: inline-flex; align-items: center; gap: 6px;"
-><span class="ar ar--undo" style="width: 20px;"
-></span
-><span class="nd nd--undo">Open PR</span
-><span>join · waits for Build and Docs again</span
-></span
-><span
-></span
-><span class="ar"
-></span
-><span class="nd nd--also"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><circle cx="6" cy="6" r="3"
-></circle
-><circle cx="6" cy="18" r="3"
-></circle
-><path d="M6 9v6"
-></path
-><path d="M18 9a9 9 0 0 1-9 9"
-></path
-><circle cx="18" cy="6" r="3"
-></circle
-></svg>Docs</span
-><span
-></span
-><span class="lbl" style="grid-column: span 3; white-space: nowrap;">same worktree <span class="mono" style="font-size: 12px; color: var(--warning);">pipeliner</span> as Design</span
-><span
-></span
-><span class="ar"
-></span
-><span class="nd nd--keep"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon" style="color: var(--success);"
-><path d="M20 6 9 17l-5-5"
-></path
-></svg>Changelog</span
-><span
-></span
-><span class="lbl" style="grid-column: span 3;">no worktree · output kept</span
-><span
-></span
-><span class="ar"
-></span
-><span class="nd nd--keep"
-><span class="gr-dot gr-dot--running gr-dot--sm" aria-hidden="true"
-></span>Lint</span
-><span
-></span
-><span class="lbl" style="grid-column: span 3;">own worktree <span class="mono" style="font-size: 12px;">pipeliner-lint</span> · keeps running</span
-></div
-><div class="legend"
-><span
-><span class="sw" style="background: var(--danger-soft); border: 1px solid var(--danger);"
-></span>starts over</span
-><span
-><span class="sw" style="background: var(--warning-soft); border: 1px dashed var(--warning);"
-></span>also undone: shares a worktree that gets reset</span
-><span
-><span class="sw" style="background: var(--surface); border: 1px solid var(--line-strong);"
-></span>kept as it is</span
-></div
-></div
-><div class="rw-sec"
-><h3 class="rw-h">3 · This will undo</h3
+><div class="sum" aria-label="Summary"
 ><div
-><div class="led"
-><span style="color: var(--danger);"
+><span class="n" style="color: var(--diff-del-text);">5</span
+><span class="l">steps start over</span
+></div
+><div
+><span class="n" style="color: var(--diff-del-text);">1</span
+><span class="l">answer asked again</span
+></div
+><div
+><span class="n" style="color: var(--warning);">5</span
+><span class="l">commits dropped</span
+></div
+><div
+><span class="n" style="color: var(--success);">3</span
+><span class="l">steps kept</span
+></div
+></div
+></div
+><div class="rw-sec"
+><h3 class="rw-h">This will undo</h3
+><div class="grp grp--undo"
+><div class="grp-h"
+><span style="color: var(--danger); display: inline-flex;"
 ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M18 6 6 18M6 6l12 12"
 ></path
 ></svg
 ></span
-><span class="k">Your answers <span class="n">(1)</span
+><span class="k">Your answers <span class="c">(1)</span
 ></span
-><span class="v">Picked B · “Settings screen”</span
-><span class="s">The Pick gate asks you again once Design is done. Chat replies inside Design stay in its old thread.</span
+><span class="v">asked again when the run gets there</span
 ></div
-><div class="led"
-><span style="color: var(--danger);"
+><div class="row"
+><span
+></span
+><span class="st">Pick</span
+><span class="why">Picked <b>B · “Settings screen”</b></span
+><span class="meta">11:31</span
+></div
+></div
+><div class="grp grp--undo"
+><div class="grp-h"
+><span style="color: var(--danger); display: inline-flex;"
 ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M18 6 6 18M6 6l12 12"
 ></path
 ></svg
 ></span
-><span class="k">Steps <span class="n">(4)</span
+><span class="k">Steps <span class="c">(4)</span
 ></span
-><span class="v">Design · Pick · Build · Open PR</span
-><span class="s">Outputs and notes go back to 11:20. Their tasks are marked rolled back; the threads stay readable.</span
+><span class="v">Design and everything reachable from it</span
 ></div
-><div class="led"
-><span style="color: var(--warning);"
+><div class="row"
+><span
+></span
+><span class="st">Design<span class="tag tag--target">start here</span
+></span
+><span class="why">output and notes go back to 11:20</span
+><span class="meta">2 tasks</span
+></div
+><div class="row"
+><span
+></span
+><span class="st">Pick</span
+><span class="why">gate after Design</span
+><span class="meta">1 task</span
+></div
+><div class="row"
+><span
+></span
+><span class="st">Build</span
+><span class="why">after Pick</span
+><span class="meta">1 task</span
+></div
+><div class="row"
+><span
+></span
+><span class="st">Open PR<span class="tag tag--join">join</span
+></span
+><span class="why">waits for Build <b>and</b> Docs again</span
+><span class="meta">1 task</span
+></div
+></div
+><div class="grp grp--also"
+><div class="grp-h"
+><span style="color: var(--warning); display: inline-flex;"
 ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M18 6 6 18M6 6l12 12"
 ></path
 ></svg
 ></span
-><span class="k" style="color: var(--warning);">Also undone <span class="n">(1)</span
+><span class="k">Also undone <span class="c">(1)</span
 ></span
-><span class="v">Docs: shares worktree <span class="mono">pipeliner</span
-></span
-><span class="s">Docs committed 2 times after the checkpoint on the same branch. Resetting the worktree drops those commits, so Docs runs again too.</span
+><span class="v">not after Design, but shares its worktree</span
 ></div
-><div class="led"
-><span style="color: var(--success);"
-><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="M20 6 9 17l-5-5"
-></path
-></svg
+><div class="row"
+><span
 ></span
-><span class="k">Kept</span
-><span class="v">Triage · Changelog · Lint</span
-><span class="s">Outputs, notes and your decisions stay. Lint keeps running.</span
-></div
+><span class="st">Docs</span
+><span class="why">shares worktree <span class="mono" style="color: var(--warning);">pipeliner</span>; committed 2 times after 11:20</span
+><span class="meta">1 task</span
 ></div
 ><div class="git"
-><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><circle cx="6" cy="6" r="3"
 ></circle
 ><circle cx="6" cy="18" r="3"
@@ -1345,37 +1305,72 @@ a:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-visible{
 ><circle cx="18" cy="6" r="3"
 ></circle
 ></svg
-><span class="mono" style="color: var(--text);">pipeliner</span
-><span class="lbl">reset to</span
+><span class="mono" style="color: var(--text);">pipeliner/run-131</span
+><span>resets to</span
 ><span class="mono" style="color: var(--text);">3f9c2ab</span
-><span class="lbl">· drops 5 commits on</span
-><span class="mono">pipeliner/run-131</span
-><span style="flex: 1 1 0%;"
+><span>· drops 5 commits (3 Design/Build, 2 Docs)</span
+></div
+></div
+><div class="grp"
+><div class="grp-h"
+><span style="color: var(--success); display: inline-flex;"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="M20 6 9 17l-5-5"
+></path
+></svg
 ></span
-><span class="lbl">3 Design/Build · 2 Docs</span
+><span class="k">Kept <span class="c">(3)</span
+></span
+><span class="v">outputs, notes and decisions stay</span
+></div
+><div class="row"
+><span
+></span
+><span class="st">Triage</span
+><span class="why">upstream of Design</span
+><span class="meta">done</span
+></div
+><div class="row"
+><span
+></span
+><span class="st">Changelog</span
+><span class="why">no worktree</span
+><span class="meta">done</span
+></div
+><div class="row"
+><span
+></span
+><span class="st">Lint</span
+><span class="why">own worktree <span class="mono">pipeliner-lint</span></span
+><span class="meta" style="display: inline-flex; align-items: center; gap: 6px;"
+><span class="gr-dot gr-dot--running gr-dot--sm" aria-hidden="true"
+></span>keeps running</span
+></div
 ></div
 ></div
 ><div class="rw-sec"
-><h3 class="rw-h">4 · Open pull request<span class="lbl">#412 came from Open PR, which starts over</span
+><h3 class="rw-h">Open pull request #412<span class="lbl">Open PR starts over</span
 ></h3
-><div role="radiogroup" aria-label="Open pull request" style="display: flex; flex-direction: column; gap: 6px;"
-><div role="radio" aria-checked="true" class="ckpt" tabindex="0" style="grid-template-columns: 16px minmax(0,1fr) auto;"
+><div role="radiogroup" aria-label="Open pull request" class="ckpts"
+><div role="radio" aria-checked="true" class="ckpt" tabindex="0"
 ><span class="radio" aria-hidden="true"
 ></span
-><span class="t" style="color: var(--text);">Leave it open · the new Open PR force-pushes the branch and updates it</span
+><span class="t">Leave it open</span
 ><span class="lbl">default</span
+><span class="d">The new Open PR force-pushes the branch and updates it</span
 ></div
-><div role="radio" aria-checked="false" class="ckpt" tabindex="-1" style="grid-template-columns: 16px minmax(0,1fr) auto;"
+><div role="radio" aria-checked="false" class="ckpt" tabindex="-1"
 ><span class="radio" aria-hidden="true"
 ></span
-><span class="t">Close it now · a new PR opens when the run gets there</span
+><span class="t">Close it now</span
 ><span
 ></span
+><span class="d">A new PR opens when the run gets there</span
 ></div
 ></div
 ></div
 ><div class="rw-foot"
-><span class="lbl">Nothing leaves the event log; rolled-back tasks stay in History.</span
+><span class="lbl">Rolled-back tasks and chat replies stay readable in History.</span
 ><span style="flex: 1 1 0%;"
 ></span
 ><button type="button" class="gr-btn gr-btn--ghost">Cancel</button
