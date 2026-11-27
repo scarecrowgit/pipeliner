@@ -279,10 +279,13 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 .vkey{width:24px;height:24px;border-radius:var(--radius-md);border:1px solid var(--line-strong);background:var(--surface-raised);display:inline-flex;align-items:center;justify-content:center;font-weight:600;color:var(--text);font-size:12px}
 .num{font-variant-numeric:tabular-nums}
 .chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:var(--radius-md);background:var(--surface-raised);border:1px solid var(--line);font-size:12px;color:var(--text-secondary);white-space:nowrap}
-.crow{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:var(--radius-md);color:inherit}
-.crow:hover{background:var(--surface-raised);color:inherit}
-.ctitle{display:block;color:var(--text);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.group{margin:12px 0 4px;padding:0 10px;font-size:12px;line-height:18px;color:var(--text-muted)}
+.crow{display:flex;gap:8px;align-items:center;height:28px;padding:0 8px;border-radius:var(--radius-md);color:var(--text-muted);font-size:13px;line-height:18px}
+.crow:hover{background:var(--surface-raised);color:var(--text-secondary)}
+.crow .gr-icon,.crow svg{flex:none}
+.ctitle{flex:1 1 0%;min-width:0;display:block;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow[aria-current="page"] .ctitle{color:var(--text);font-weight:500}
+.cmeta{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:16px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.group{margin:10px 0 2px;padding:0 8px;font-size:11px;line-height:16px;font-weight:500;letter-spacing:.02em;color:var(--text-muted)}
 .ctx{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 4px 0 10px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface-raised)}
 .xbtn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text-muted);cursor:pointer}
 .xbtn:hover{background:var(--surface-hover);color:var(--text)}
@@ -511,30 +514,28 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></svg>Save plan as pipeline</button
 ></header
 ><div style="flex: 1 1 0%; display: flex; flex-wrap: wrap; min-height: 0px;"
-><nav aria-label="Recent chats" style="flex: 1 1 248px; min-width: 0px; box-sizing: border-box; border-right: 1px solid var(--line); padding: 16px 10px; display: flex; flex-direction: column; gap: 2px;"
-><div style="display: flex; align-items: center; gap: 8px; padding: 0px 4px 0px 10px; margin-bottom: 4px;"
-><h2 class="head" style="margin: 0px; flex: 1 1 0%;">Chats</h2
-><span class="lbl num">48</span
-><button type="button" aria-label="Filter chats by mode" class="gr-btn gr-btn--ghost gr-btn--sm"
+><nav aria-label="Recent chats" style="flex: 0 0 240px; width: 240px; box-sizing: border-box; border-right: 1px solid var(--line); padding: 12px 8px; display: flex; flex-direction: column; gap: 1px;"
+><h2 style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); margin: 0px;">Chats</h2
+><div style="display: flex; align-items: center; gap: 4px; margin-bottom: 4px;"
+><label for="chat-search" style="flex: 1 1 0%; min-width: 0px; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0px 8px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text-muted);"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="M3 6h18M7 12h10M10 18h4"
-></path
-></svg
-></button
-></div
-><label for="chat-search" style="display: flex; align-items: center; gap: 8px; height: 32px; margin: 0px 4px 6px; padding: 0px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text-muted);"
-><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><circle cx="11" cy="11" r="8"
 ></circle
 ><path d="m21 21-4.3-4.3"
 ></path
 ></svg
 ><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px);">Search chats</span
-><input id="chat-search" type="search" placeholder="Search chats" style="flex: 1 1 0%; min-width: 0px; border: 0px; background: transparent; color: var(--text); font: inherit; font-size: 12px; outline: none;"
+><input id="chat-search" type="search" placeholder="Search 48 chats" style="flex: 1 1 0%; min-width: 0px; border: 0px; background: transparent; color: var(--text); font: inherit; font-size: 12px; outline: none;"
 ></label
+><button type="button" aria-label="Filter chats by mode" class="gr-btn gr-btn--ghost gr-btn--sm" style="flex: none; width: 28px; height: 28px; padding: 0px; justify-content: center;"
+><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="M3 6h18M7 12h10M10 18h4"
+></path
+></svg
+></button
+></div
 ><div class="group">Today</div
-><a href="chat.html" class="crow" aria-current="page" style="background: var(--surface-hover); box-shadow: inset 2px 0 0 var(--accent);"
-><span class="tile" style="background: var(--accent-soft); color: var(--accent-text);"
+><a href="chat.html" class="crow" aria-current="page" style="background: var(--surface-hover); box-shadow: inset 2px 0 0 var(--accent); color: var(--accent-text);"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M16 3h5v5"
 ></path
@@ -545,30 +546,23 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><path d="m15 9 6-6"
 ></path
 ></svg
-></span
-><span style="flex: 1 1 0%; min-width: 0px;"
 ><span class="ctitle">Fix PAY-1423 double charge</span
-><span class="lbl" style="display: flex; align-items: center; gap: 6px;"
+><span class="cmeta" title="Orchestrator · run #128 · waiting 6m" style="color: var(--warning);"
 ><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
-></span>Orchestrator · run #128 · waiting 6m</span
-></span
+></span>6m</span
 ></a
 ><a href="chat.html" class="crow"
-><span class="tile" style="background: var(--surface-hover); color: var(--text-secondary);"
 ><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"
 ><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
 ></path
 ></svg
-></span
-><span style="flex: 1 1 0%; min-width: 0px;"
 ><span class="ctitle">Summarise the Slack thread</span
-><span class="lbl num" style="display: flex; align-items: center; gap: 6px;"
+><span class="cmeta" title="Direct · running · $0.02 of $0.50"
 ><span class="gr-dot gr-dot--running gr-dot--sm" aria-hidden="true"
-></span>Direct · running · $0.02 of $0.50</span
+></span
 ></span
 ></a
 ><a href="chat.html" class="crow"
-><span class="tile" style="background: var(--surface-hover); color: var(--text-secondary);"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M16 3h5v5"
 ></path
@@ -579,16 +573,12 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><path d="m15 9 6-6"
 ></path
 ></svg
-></span
-><span style="flex: 1 1 0%; min-width: 0px;"
 ><span class="ctitle">Refund webhook times out</span
-><span class="lbl" style="display: flex; align-items: center; gap: 6px;"
+><span class="cmeta" title="Orchestrator · run #129 · waiting 3m" style="color: var(--warning);"
 ><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
-></span>Orchestrator · run #129 · waiting 3m</span
-></span
+></span>3m</span
 ></a
 ><a href="chat.html" class="crow"
-><span class="tile" style="background: var(--surface-hover); color: var(--text-secondary);"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><rect width="8" height="8" x="3" y="3" rx="2"
 ></rect
@@ -597,17 +587,14 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><rect width="8" height="8" x="13" y="13" rx="2"
 ></rect
 ></svg
-></span
-><span style="flex: 1 1 0%; min-width: 0px;"
 ><span class="ctitle">Blog: retries explained</span
-><span class="lbl" style="display: flex; align-items: center; gap: 6px;"
+><span class="cmeta" title="Pipeline · Content drafts · #127 · waiting" style="color: var(--warning);"
 ><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
-></span>Pipeline · Content drafts · #127</span
+></span
 ></span
 ></a
 ><div class="group">Yesterday</div
 ><a href="chat.html" class="crow"
-><span class="tile" style="background: var(--surface-hover); color: var(--text-secondary);"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M12 8V4H8"
 ></path
@@ -616,27 +603,19 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><path d="M2 14h2M20 14h2M15 13v2M9 13v2"
 ></path
 ></svg
-></span
-><span style="flex: 1 1 0%; min-width: 0px;"
 ><span class="ctitle">Why does Fixer add tables?</span
-><span class="lbl num">Agent · Fixer · $0.04</span
-></span
+><span class="cmeta" title="Agent · Fixer · $0.04">$0.04</span
 ></a
 ><a href="chat.html" class="crow"
-><span class="tile" style="background: var(--surface-hover); color: var(--text-secondary);"
 ><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"
 ><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
 ></path
 ></svg
-></span
-><span style="flex: 1 1 0%; min-width: 0px;"
 ><span class="ctitle">Weekly digest: shorter intro</span
-><span class="lbl num">Direct · $0.01</span
-></span
+><span class="cmeta" title="Direct · $0.01">$0.01</span
 ></a
 ><div class="group">Mon, Nov 23</div
 ><a href="chat.html" class="crow"
-><span class="tile" style="background: var(--surface-hover); color: var(--text-secondary);"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M16 3h5v5"
 ></path
@@ -647,15 +626,10 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><path d="m15 9 6-6"
 ></path
 ></svg
-></span
-><span style="flex: 1 1 0%; min-width: 0px;"
 ><span class="ctitle">Hotfix flow for prod bugs</span
-><span class="lbl" style="display: flex; align-items: center; gap: 6px;">Orchestrator · saved as <span style="color: var(--accent-text);">Draft v1</span
-></span
-></span
+><span class="cmeta" title="Orchestrator · saved as Draft v1" style="color: var(--accent-text);">Draft</span
 ></a
 ><a href="chat.html" class="crow"
-><span class="tile" style="background: var(--surface-hover); color: var(--text-secondary);"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M12 8V4H8"
 ></path
@@ -664,13 +638,10 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><path d="M2 14h2M20 14h2M15 13v2M9 13v2"
 ></path
 ></svg
-></span
-><span style="flex: 1 1 0%; min-width: 0px;"
 ><span class="ctitle">Reviewer: tighter PR summaries</span
-><span class="lbl num">Agent · Reviewer · $0.02</span
-></span
+><span class="cmeta" title="Agent · Reviewer · $0.02">$0.02</span
 ></a
-><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" style="justify-content: flex-start; margin: 6px 4px 0px;">Show older chats</button
+><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" style="justify-content: flex-start; margin: 4px 0px 0px; padding: 0px 8px; color: var(--text-muted);">Show 40 older</button
 ></nav
 ><section aria-label="Conversation" style="flex: 999 1 520px; min-width: 0px; display: flex; flex-direction: column;"
 ><div style="flex: 1 1 0%; padding: 24px; display: flex; flex-direction: column; gap: 20px; max-width: 760px; width: 100%; box-sizing: border-box;"
