@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1440">
-<meta name="design:size" content="1440x2902">
+<meta name="design:size" content="1440x3104">
 <title>Chat · orchestrator</title>
 <style>
 /* Design tokens (keep in sync with design/tokens.css). */
@@ -310,11 +310,30 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:136px;height:84px;box-sizing:border-box;border:1px dashed var(--line-strong);border-radius:var(--radius-md);color:var(--text-muted);font-size:12px;line-height:16px;text-align:center;background:transparent;cursor:pointer}
 .drop:hover{border-color:var(--accent-ring);color:var(--text-secondary);background:var(--accent-glow)}
 .cbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border-top:1px solid var(--line)}
+/* Conversation column: centred, 880px reading measure, 48px side gutters (32px when narrow). */
+.convo{container-type:inline-size}
+.picker{display:inline-flex;align-items:center;gap:6px;height:32px;margin-left:-8px;padding:0 8px;border:0;border-radius:var(--radius-md);background:transparent;color:inherit;font:inherit;cursor:pointer}
+.picker:hover{background:var(--surface-hover)}
+.recents{display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 24px;box-sizing:border-box;border-bottom:1px solid var(--line);overflow:hidden}
+.rchip{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;max-width:260px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:var(--radius-full);color:var(--text-secondary);font-size:12px}
+.rchip:hover{background:var(--surface-raised);color:var(--text)}
+.rchip[aria-current="page"]{background:var(--accent-soft);border-color:var(--accent-ring);color:var(--text)}
+.rchip .rt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rchip .lbl{flex:none}
+.thread{flex:1 1 0%;width:100%;max-width:976px;margin:0 auto;padding:28px clamp(24px,5cqi,48px) 40px;display:flex;flex-direction:column;gap:24px;box-sizing:border-box}
+@container (min-width:720px){.thread{gap:28px}.bot>:not(.who){margin-left:28px}}
+.bot p{line-height:22px}
+.thread .mine{width:fit-content;max-width:min(640px,88%);margin-left:auto;box-sizing:border-box}
+.tools{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.tool{display:flex;align-items:center;gap:8px;min-width:0;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface);font-family:var(--font-mono);font-size:12px;color:var(--text)}
+.tool .args{flex:1 1 0%;min-width:0;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.code{margin:10px 0 12px;padding:12px 16px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface);font-family:var(--font-mono);font-size:12px;line-height:20px;color:var(--text);white-space:pre;overflow-x:auto}
+.code .cm{color:var(--text-muted)}
 </style>
 </head>
 <body>
 <div id="dc-root"
-><div style="min-height: 2902px; display: flex; flex-wrap: wrap; background: var(--bg); font-family: var(--font-sans); font-size: 13px; line-height: 20px; color: var(--text-secondary);"
+><div style="min-height: 3104px; display: flex; flex-wrap: wrap; background: var(--bg); font-family: var(--font-sans); font-size: 13px; line-height: 20px; color: var(--text-secondary);"
 ><div style="flex: 0 0 276px; min-width: 0; max-width: 100%; background: var(--bg-sidebar); border-right: 1px solid var(--line);"
 ><nav class="gr-nav" aria-label="Main" style="width: 100%; min-height: 800px; gap: 2px; font-family: var(--font-sans); font-size: 13px; line-height: 20px; color: var(--text-secondary);"
 ><button type="button" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0px 8px; border: 0px; border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-weight: 500; cursor: pointer; text-align: left;"
@@ -479,7 +498,7 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></nav
 ></div
 ><main style="flex: 999 1 640px; min-width: 0px; display: flex; flex-direction: column;"
-><header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 64px; padding: 12px 24px; box-sizing: border-box; border-bottom: 1px solid var(--line);"
+><header style="display: flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; gap: 8px 12px; min-height: 64px; padding: 12px 24px; box-sizing: border-box; border-bottom: 1px solid var(--line);"
 ><a href="chat.html" class="lbl">Chat</a
 ><span class="lbl" aria-hidden="true" style="display: inline-flex;"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
@@ -487,14 +506,21 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></path
 ></svg
 ></span
+><button type="button" class="picker" aria-haspopup="listbox" aria-label="Switch chat, 48 chats"
 ><h1 class="head" style="margin: 0px;">Fix <span class="mono" style="font-size: 13px;">PAY-1423</span> double charge</h1
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon" style="color: var(--text-muted);"
+><path d="m6 9 6 6 6-6"
+></path
+></svg
+><kbd class="gr-kbd">⌘P</kbd
+></button
 ><span class="gr-badge gr-badge--accent">Orchestrator</span
 ><span class="gr-badge gr-badge--warning"
 ><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
 ></span>run #128 · waiting for you 6m</span
 ><div style="flex: 1 1 0%;"
 ></div
-><span class="lbl num">this chat $0.06 · run $0.74 of $2.00</span
+><span class="lbl num" style="min-width: 0px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">this chat $0.06 · run $0.74 of $2.00</span
 ><button type="button" class="gr-btn gr-btn--ghost"
 ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><path d="M5 12h14M12 5v14"
@@ -510,170 +536,50 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></rect
 ></svg>Save plan as pipeline</button
 ></header
-><div style="flex: 1 1 0%; display: flex; flex-wrap: wrap; min-height: 0px;"
-><nav aria-label="Recent chats" style="flex: 1 1 248px; min-width: 0px; box-sizing: border-box; border-right: 1px solid var(--line); padding: 16px 10px; display: flex; flex-direction: column; gap: 2px;"
-><div style="display: flex; align-items: center; gap: 8px; padding: 0px 4px 0px 10px; margin-bottom: 4px;"
-><h2 class="head" style="margin: 0px; flex: 1 1 0%;">Chats</h2
-><span class="lbl num">48</span
-><button type="button" aria-label="Filter chats by mode" class="gr-btn gr-btn--ghost gr-btn--sm"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="M3 6h18M7 12h10M10 18h4"
-></path
-></svg
-></button
+><nav aria-label="Recent chats" class="recents"
+><span class="lbl" style="flex: none;">Recent</span
+><a href="chat.html" class="rchip" aria-current="page"
+><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
+></span
+><span class="rt">Fix PAY-1423 double charge</span
+><span class="lbl">Orchestrator</span
+></a
+><a href="chat.html" class="rchip"
+><span class="gr-dot gr-dot--running gr-dot--sm" aria-hidden="true"
+></span
+><span class="rt">Summarise the Slack thread</span
+><span class="lbl">Direct</span
+></a
+><a href="chat.html" class="rchip"
+><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
+></span
+><span class="rt">Refund webhook times out</span
+><span class="lbl">Orchestrator</span
+></a
+><a href="chat.html" class="rchip"
+><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
+></span
+><span class="rt">Blog: retries explained</span
+><span class="lbl">Pipeline</span
+></a
+><a href="chat.html" class="rchip"
+><span class="rt">Why does Fixer add tables?</span
+><span class="lbl">Agent</span
+></a
+><div style="flex: 1 1 0%;"
 ></div
-><label for="chat-search" style="display: flex; align-items: center; gap: 8px; height: 32px; margin: 0px 4px 6px; padding: 0px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text-muted);"
-><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" style="flex: none;"
+><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
 ><circle cx="11" cy="11" r="8"
 ></circle
 ><path d="m21 21-4.3-4.3"
 ></path
-></svg
-><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px);">Search chats</span
-><input id="chat-search" type="search" placeholder="Search chats" style="flex: 1 1 0%; min-width: 0px; border: 0px; background: transparent; color: var(--text); font: inherit; font-size: 12px; outline: none;"
-></label
-><div class="group">Today</div
-><a href="chat.html" class="crow" aria-current="page" style="background: var(--surface-hover); box-shadow: inset 2px 0 0 var(--accent);"
-><span class="tile" style="background: var(--accent-soft); color: var(--accent-text);"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="M16 3h5v5"
-></path
-><path d="M8 3H3v5"
-></path
-><path d="M12 22v-8.3a4 4 0 0 0-1.17-2.87L3 3"
-></path
-><path d="m15 9 6-6"
-></path
-></svg
-></span
-><span style="flex: 1 1 0%; min-width: 0px;"
-><span class="ctitle">Fix PAY-1423 double charge</span
-><span class="lbl" style="display: flex; align-items: center; gap: 6px;"
-><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
-></span>Orchestrator · run #128 · waiting 6m</span
-></span
-></a
-><a href="chat.html" class="crow"
-><span class="tile" style="background: var(--surface-hover); color: var(--text-secondary);"
-><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"
-><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
-></path
-></svg
-></span
-><span style="flex: 1 1 0%; min-width: 0px;"
-><span class="ctitle">Summarise the Slack thread</span
-><span class="lbl num" style="display: flex; align-items: center; gap: 6px;"
-><span class="gr-dot gr-dot--running gr-dot--sm" aria-hidden="true"
-></span>Direct · running · $0.02 of $0.50</span
-></span
-></a
-><a href="chat.html" class="crow"
-><span class="tile" style="background: var(--surface-hover); color: var(--text-secondary);"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="M16 3h5v5"
-></path
-><path d="M8 3H3v5"
-></path
-><path d="M12 22v-8.3a4 4 0 0 0-1.17-2.87L3 3"
-></path
-><path d="m15 9 6-6"
-></path
-></svg
-></span
-><span style="flex: 1 1 0%; min-width: 0px;"
-><span class="ctitle">Refund webhook times out</span
-><span class="lbl" style="display: flex; align-items: center; gap: 6px;"
-><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
-></span>Orchestrator · run #129 · waiting 3m</span
-></span
-></a
-><a href="chat.html" class="crow"
-><span class="tile" style="background: var(--surface-hover); color: var(--text-secondary);"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><rect width="8" height="8" x="3" y="3" rx="2"
-></rect
-><path d="M7 11v4a2 2 0 0 0 2 2h4"
-></path
-><rect width="8" height="8" x="13" y="13" rx="2"
-></rect
-></svg
-></span
-><span style="flex: 1 1 0%; min-width: 0px;"
-><span class="ctitle">Blog: retries explained</span
-><span class="lbl" style="display: flex; align-items: center; gap: 6px;"
-><span class="gr-dot gr-dot--waiting gr-dot--sm" aria-hidden="true"
-></span>Pipeline · Content drafts · #127</span
-></span
-></a
-><div class="group">Yesterday</div
-><a href="chat.html" class="crow"
-><span class="tile" style="background: var(--surface-hover); color: var(--text-secondary);"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="M12 8V4H8"
-></path
-><rect width="16" height="12" x="4" y="8" rx="2"
-></rect
-><path d="M2 14h2M20 14h2M15 13v2M9 13v2"
-></path
-></svg
-></span
-><span style="flex: 1 1 0%; min-width: 0px;"
-><span class="ctitle">Why does Fixer add tables?</span
-><span class="lbl num">Agent · Fixer · $0.04</span
-></span
-></a
-><a href="chat.html" class="crow"
-><span class="tile" style="background: var(--surface-hover); color: var(--text-secondary);"
-><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"
-><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
-></path
-></svg
-></span
-><span style="flex: 1 1 0%; min-width: 0px;"
-><span class="ctitle">Weekly digest: shorter intro</span
-><span class="lbl num">Direct · $0.01</span
-></span
-></a
-><div class="group">Mon, Nov 23</div
-><a href="chat.html" class="crow"
-><span class="tile" style="background: var(--surface-hover); color: var(--text-secondary);"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="M16 3h5v5"
-></path
-><path d="M8 3H3v5"
-></path
-><path d="M12 22v-8.3a4 4 0 0 0-1.17-2.87L3 3"
-></path
-><path d="m15 9 6-6"
-></path
-></svg
-></span
-><span style="flex: 1 1 0%; min-width: 0px;"
-><span class="ctitle">Hotfix flow for prod bugs</span
-><span class="lbl" style="display: flex; align-items: center; gap: 6px;">Orchestrator · saved as <span style="color: var(--accent-text);">Draft v1</span
-></span
-></span
-></a
-><a href="chat.html" class="crow"
-><span class="tile" style="background: var(--surface-hover); color: var(--text-secondary);"
-><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="M12 8V4H8"
-></path
-><rect width="16" height="12" x="4" y="8" rx="2"
-></rect
-><path d="M2 14h2M20 14h2M15 13v2M9 13v2"
-></path
-></svg
-></span
-><span style="flex: 1 1 0%; min-width: 0px;"
-><span class="ctitle">Reviewer: tighter PR summaries</span
-><span class="lbl num">Agent · Reviewer · $0.02</span
-></span
-></a
-><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" style="justify-content: flex-start; margin: 6px 4px 0px;">Show older chats</button
+></svg>All chats <span class="lbl num">48</span
+></button
 ></nav
-><section aria-label="Conversation" style="flex: 999 1 520px; min-width: 0px; display: flex; flex-direction: column;"
-><div style="flex: 1 1 0%; padding: 24px; display: flex; flex-direction: column; gap: 20px; max-width: 760px; width: 100%; box-sizing: border-box;"
+><div style="flex: 1 1 0%; display: flex; flex-wrap: wrap; min-height: 0px;"
+><section aria-label="Conversation" class="convo" style="flex: 999 1 520px; min-width: 0px; display: flex; flex-direction: column;"
+><div class="thread"
 ><div style="display: flex; align-items: center; gap: 12px;"
 ><span style="flex: 1 1 0%; border-top: 1px solid var(--line);"
 ></span
@@ -705,7 +611,7 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><span class="mono">payments/</span> repo</span
 ></div
 ></div
-><div
+><div class="bot"
 ><div class="who"
 ><span class="tile" style="width: 20px; height: 20px; background: var(--accent-soft); color: var(--accent-text);"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
@@ -903,7 +809,7 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></div
 ></div
 ></div
-><div
+><div class="bot"
 ><div class="who"
 ><span class="tile" style="width: 20px; height: 20px; background: var(--accent-soft); color: var(--accent-text);"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
@@ -918,7 +824,32 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></svg
 ></span
 ><b>Orchestrator</b>10:21</div
-><p style="margin: 0px;">Analyst found it: when the first charge call times out, the retry builds a fresh request without the <span class="mono">idempotency_key</span>, so the provider sees two charges. Fixers are starting now.</p
+><div class="tools" aria-label="Tool calls"
+><div class="tool"
+><span style="color: var(--success);">✓</span
+><span>search</span
+><span class="args">"idempotency_key|retry_charge|ChargeRequest" in payments/src/billing/providers/stripe/</span
+><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon" style="color: var(--text-muted);"
+><path d="m9 18 6-6-6-6"
+></path
+></svg
+></div
+><div class="tool"
+><span style="color: var(--success);">✓</span
+><span>read_file</span
+><span class="args">payments/retry.py:40-58</span
+><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon" style="color: var(--text-muted);"
+><path d="m9 18 6-6-6-6"
+></path
+></svg
+></div
+></div
+><p style="margin: 0px;">Analyst found it: when the first charge call times out, the retry builds a fresh request without the <span class="mono">idempotency_key</span>, so the provider sees two charges. In <span class="mono">payments/retry.py</span>:</p
+><pre class="code"
+>def retry_charge(order, attempt):
+    req = ChargeRequest(order.id, order.amount)   <span class="cm"># new request each attempt, no idempotency_key → provider.charge(req, timeout=settings.CHARGE_TIMEOUT_SECONDS) charges twice</span>
+    return provider.charge(req)</pre
+><p style="margin: 0px;">Fixers are starting now.</p
 ></div
 ><div
 ><div class="who" style="justify-content: flex-end;"
@@ -928,7 +859,7 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><div class="lbl" style="text-align: right; margin-top: 6px;">delivered in Fixer B's next turn as prompt layer 6 · it changed approach at 10:53</div
 ></div
 ><div class="ev">10:53 · Fixer B: “Switching approach: one key per order, reused on every attempt. Dropping the table.”</div
-><div
+><div class="bot"
 ><div class="who"
 ><span class="tile" style="width: 20px; height: 20px; background: var(--accent-soft); color: var(--accent-text);"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
@@ -1039,7 +970,7 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><div class="lbl">1 screenshot · ≈ 1.4k tokens in prompt layer 6 · click to open full size</div
 ></div
 ></div
-><div
+><div class="bot"
 ><div class="who"
 ><span class="tile" style="width: 20px; height: 20px; background: var(--accent-soft); color: var(--accent-text);"
 ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
@@ -1057,7 +988,7 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ><p style="margin: 0px;">In your screenshot the two lines are the first attempt and the retry, both with status <span class="mono">captured</span>. B reuses one key, so the provider would collapse them into one line.</p
 ></div
 ></div
-><form aria-label="Message composer" style="margin: 0px; padding: 16px 24px 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; background: var(--bg-sidebar);"
+><form aria-label="Message composer" style="margin: 0px; padding: 16px max(clamp(24px, 5cqi, 48px), calc((100% - 880px) / 2)) 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; background: var(--bg-sidebar);"
 ><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;"
 ><div role="group" aria-label="Chat mode" style="display: flex; padding: 2px; gap: 2px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface-raised);"
 ><button type="button" class="gr-btn gr-btn--sm gr-btn--ghost" aria-pressed="false" style="background: transparent;">Direct</button
