@@ -279,13 +279,14 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 .vkey{width:24px;height:24px;border-radius:var(--radius-md);border:1px solid var(--line-strong);background:var(--surface-raised);display:inline-flex;align-items:center;justify-content:center;font-weight:600;color:var(--text);font-size:12px}
 .num{font-variant-numeric:tabular-nums}
 .chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:var(--radius-md);background:var(--surface-raised);border:1px solid var(--line);font-size:12px;color:var(--text-secondary);white-space:nowrap}
-.crow{display:flex;gap:8px;align-items:center;height:30px;padding:0 8px;border-radius:var(--radius-md);color:var(--text-muted)}
+.crow{display:flex;gap:8px;align-items:center;height:28px;padding:0 8px;border-radius:var(--radius-md);color:var(--text-muted)}
 .crow:hover{background:var(--surface-raised);color:var(--text-secondary)}
 .crow[aria-current="page"]{background:var(--surface-hover);box-shadow:inset 2px 0 0 var(--accent)}
 .crow .gr-icon{flex:none}
 .ctitle{flex:1 1 0%;min-width:0;display:block;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crow[aria-current="page"] .ctitle{color:var(--text);font-weight:500}
 .cmeta{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:16px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.group:first-child{margin-top:10px}
 .group{margin:12px 0 2px;padding:0 8px;font-size:11px;line-height:16px;font-weight:500;color:var(--text-muted)}
 .rail{position:sticky;top:0;height:100vh;min-height:800px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0;box-sizing:border-box}
 .rail-logo{width:28px;height:28px;margin-bottom:6px;border-radius:var(--radius-md);background:var(--accent-strong);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
@@ -298,7 +299,7 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 .rail-spend{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:8px;padding-top:10px;border-top:1px solid var(--line);width:36px;font-size:10px;line-height:14px;color:var(--text-muted)}
 .rail-spend__track{position:relative;width:4px;height:36px;border-radius:var(--radius-full);background:var(--surface-hover);overflow:hidden}
 .rail-spend__bar{position:absolute;left:0;right:0;bottom:0;background:var(--accent)}
-.chatcol{flex:0 0 264px;min-width:0;box-sizing:border-box;background:var(--bg-sidebar);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.chatcol{flex:0 0 240px;min-width:0;box-sizing:border-box;background:var(--bg-sidebar);border-right:1px solid var(--line);display:flex;flex-direction:column}
 .ctx{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 4px 0 10px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface-raised)}
 .xbtn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text-muted);cursor:pointer}
 .xbtn:hover{background:var(--surface-hover);color:var(--text)}
@@ -443,33 +444,31 @@ a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
 ></nav
 ></div
 ><nav aria-label="Chats" class="chatcol"
-><div style="display: flex; align-items: center; gap: 6px; height: 64px; padding: 0px 12px 0px 16px; box-sizing: border-box; border-bottom: 1px solid var(--line);"
-><h2 class="head" style="margin: 0px; flex: 1 1 0%;">Chats <span class="lbl num" style="font-weight: 400;">48</span
-></h2
-><button type="button" aria-label="Filter chats by mode" title="Filter by mode" class="gr-btn gr-btn--ghost gr-btn--sm"
-><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="M3 6h18M7 12h10M10 18h4"
-></path
-></svg
-></button
-><button type="button" class="gr-btn gr-btn--secondary gr-btn--sm" title="New chat · ⌘N"
-><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="M5 12h14M12 5v14"
-></path
-></svg>New</button
-></div
-><div style="padding: 10px 10px 2px;"
-><label for="chat-search" style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0px 8px 0px 10px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text-muted);"
-><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><div style="display: flex; align-items: center; gap: 4px; height: 64px; padding: 0px 8px 0px 10px; box-sizing: border-box; border-bottom: 1px solid var(--line);"
+><h2 style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px);">Chats</h2
+><label for="chat-search" style="flex: 1 1 0%; min-width: 0px; display: flex; align-items: center; gap: 6px; height: var(--control-height-sm); padding: 0px 6px 0px 8px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text-muted);"
+><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon" style="flex: none;"
 ><circle cx="11" cy="11" r="8"
 ></circle
 ><path d="m21 21-4.3-4.3"
 ></path
 ></svg
 ><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px);">Search chats</span
-><input id="chat-search" type="search" placeholder="Search chats" style="flex: 1 1 0%; min-width: 0px; border: 0px; background: transparent; color: var(--text); font: inherit; font-size: 12px; outline: none;"
+><input id="chat-search" type="search" placeholder="Search chats" style="flex: 1 1 0%; min-width: 0px; width: 0px; padding: 0px; border: 0px; background: transparent; color: var(--text); font: inherit; font-size: 12px; outline: none;"
 ><kbd class="gr-kbd">/</kbd
 ></label
+><button type="button" aria-label="Filter chats by mode" title="Filter by mode" class="gr-btn gr-btn--ghost gr-btn--sm" style="flex: none; width: var(--control-height-sm); padding: 0px; justify-content: center;"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="M3 6h18M7 12h10M10 18h4"
+></path
+></svg
+></button
+><button type="button" class="gr-btn gr-btn--secondary gr-btn--sm" aria-label="New chat" title="New chat · ⌘N" style="flex: none; width: var(--control-height-sm); padding: 0px; justify-content: center;"
+><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
+><path d="M5 12h14M12 5v14"
+></path
+></svg
+></button
 ></div
 ><div style="display: flex; flex-direction: column; gap: 1px; padding: 0px 8px;"
 ><div class="group">Needs you · 3</div
