@@ -20,6 +20,9 @@ pub fn markdown(
 ) -> TextView {
     TextView::markdown(id, text, window, cx)
         .selectable(true)
+        .w_full()
+        .min_w_0()
+        .h_auto()
         .text_size(px(13.))
         .line_height(px(20.))
         .text_color(theme::TEXT_SECONDARY)
@@ -42,8 +45,31 @@ pub fn selectable_text(
         .selectable(true)
         .w_full()
         .min_w_0()
+        .h_auto()
         .text_mono()
         .text_color(theme::TEXT_SECONDARY)
+}
+
+/// Body-styled (sans, primary color) plain text the user can select and copy: toast
+/// messages, short labels. Like `selectable_text` but in the app's UI font.
+pub fn selectable(
+    id: impl Into<ElementId>,
+    text: &str,
+    window: &mut Window,
+    cx: &mut App,
+) -> TextView {
+    TextView::markdown(id, plain_markdown(text), window, cx)
+        .style(TextViewStyle {
+            paragraph_gap: gpui::rems(0.),
+            ..Default::default()
+        })
+        .selectable(true)
+        .w_full()
+        .min_w_0()
+        .h_auto()
+        .font_family(theme::sans())
+        .text_body()
+        .fg()
 }
 
 /// `text` as Markdown that renders as itself: punctuation escaped (no stray emphasis,
@@ -66,7 +92,7 @@ pub fn plain_markdown(text: &str) -> String {
                     "\u{a0}"
                 });
             }
-            for ch in body.chars() {
+            for ch in body.replace('\t', "    ").chars() {
                 if ch.is_ascii_punctuation() {
                     out.push('\\');
                 }
@@ -101,10 +127,35 @@ impl CodeBlock {
     }
 }
 
+/// Most lines of a code block that are laid out.
+const MAX_CODE_LINES: usize = 500;
+/// Longest line of a code block that is laid out; minified files have lines of
+/// hundreds of kilobytes, which would need an oversized text texture.
+const MAX_CODE_LINE_CHARS: usize = 2000;
+
+/// The part of `text` a code block lays out and the number of lines left out.
+fn bound_code_block(text: &str) -> (String, usize) {
+    let total = text.lines().count();
+    let shown = text
+        .lines()
+        .take(MAX_CODE_LINES)
+        .map(|l| match l.char_indices().nth(MAX_CODE_LINE_CHARS) {
+            None => l.to_string(),
+            Some((cut, _)) => {
+                let rest = l[cut..].chars().count();
+                format!("{} … (+{rest} chars)", &l[..cut])
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    (shown, total.saturating_sub(MAX_CODE_LINES))
+}
+
 impl RenderOnce for CodeBlock {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let (shown, omitted) = bound_code_block(&self.text);
         let mut d = div()
-            .id(self.id)
+            .id(SharedString::from(format!("{}-scroll", self.id)))
             .w_full()
             .p(theme::S3)
             .rounded(theme::RADIUS_LG)
@@ -117,18 +168,23 @@ impl RenderOnce for CodeBlock {
         if let Some(h) = self.max_height {
             d = d.max_h(h).overflow_y_scroll();
         }
-        d.child(
-            div().whitespace_nowrap().flex().flex_col().children(
-                self.text
-                    .lines()
-                    .map(|l| {
-                        div()
-                            .min_h(px(20.))
-                            .child(SharedString::from(l.replace('\t', "    ")))
-                    })
-                    .collect::<Vec<_>>(),
+        d = d.child(
+            div().whitespace_nowrap().child(
+                selectable_text(self.id, &shown, window, cx)
+                    .w_auto()
+                    .h_auto(),
             ),
-        )
+        );
+        if omitted > 0 {
+            d = d.child(
+                div()
+                    .font_family(theme::sans())
+                    .text_label()
+                    .fg_muted()
+                    .child(format!("{omitted} more lines not shown")),
+            );
+        }
+        d
     }
 }
 
@@ -322,5 +378,56 @@ mod plain_markdown_tests {
     #[test]
     fn trailing_blank_lines_add_nothing() {
         assert_eq!(plain_markdown("a\n\n"), "a");
+    }
+
+    #[test]
+    fn indentation_becomes_non_breaking_spaces() {
+        assert_eq!(plain_markdown("  a"), "\u{a0}\u{a0}a");
+        assert_eq!(plain_markdown("\ta"), "\u{a0}\u{a0}\u{a0}\u{a0}a");
+    }
+
+    #[test]
+    fn punctuation_is_escaped() {
+        assert_eq!(plain_markdown("a_b [c](d)"), "a\\_b \\[c\\]\\(d\\)");
+    }
+
+    #[test]
+    fn empty_lines_are_kept() {
+        assert_eq!(plain_markdown("a\n\nb"), "a\n\n\u{a0}\n\nb");
+    }
+
+    #[test]
+    fn inner_tabs_become_spaces() {
+        assert_eq!(plain_markdown("a\tb"), "a    b");
+    }
+}
+
+#[cfg(test)]
+mod code_block_tests {
+    use super::{bound_code_block, MAX_CODE_LINES, MAX_CODE_LINE_CHARS};
+
+    #[test]
+    fn short_text_is_unchanged() {
+        assert_eq!(bound_code_block("a\nb"), ("a\nb".to_string(), 0));
+    }
+
+    #[test]
+    fn lines_are_capped() {
+        let text = (0..MAX_CODE_LINES + 7)
+            .map(|i| i.to_string())
+            .collect::<Vec<_>>()
+            .join("\n");
+        let (shown, omitted) = bound_code_block(&text);
+        assert_eq!(shown.lines().count(), MAX_CODE_LINES);
+        assert_eq!(omitted, 7);
+    }
+
+    #[test]
+    fn long_lines_are_clipped() {
+        let text = "x".repeat(MAX_CODE_LINE_CHARS + 30);
+        let (shown, omitted) = bound_code_block(&text);
+        assert_eq!(omitted, 0);
+        assert!(shown.starts_with(&"x".repeat(MAX_CODE_LINE_CHARS)));
+        assert!(shown.ends_with(" … (+30 chars)"), "{shown}");
     }
 }

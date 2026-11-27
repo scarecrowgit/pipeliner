@@ -2,16 +2,16 @@
 //! palette (ctrl/cmd-K) and the toast stack. Screens are created on first visit and kept.
 
 use std::collections::HashMap;
-use std::time::Instant;
 
 use chrono::{Datelike as _, Local};
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     actions, div, px, relative, Animation, AnimationExt as _, AnyElement, AnyView, App,
-    AppContext as _, Context, Div, ElementId, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, KeyBinding, MouseButton, ParentElement as _, Render, ScrollHandle, SharedString,
-    Stateful, StatefulInteractiveElement as _, StyleRefinement, Styled as _, Subscription, Task,
-    Window,
+    AppContext as _, Bounds, Context, Div, Element, ElementId, Entity, FocusHandle,
+    GlobalElementId, InspectorElementId, InteractiveElement as _, IntoElement, KeyBinding,
+    LayoutId, MouseButton, ParentElement as _, Pixels, Refineable as _, Render, ScrollHandle,
+    SharedString, Stateful, StatefulInteractiveElement as _, Style, StyleRefinement, Styled as _,
+    Subscription, Task, Window,
 };
 use gpui_component::input::{self as ginput, Input, InputEvent, InputState};
 use gpui_component::Root;
@@ -355,8 +355,6 @@ pub struct Shell {
     sidebar_load: Option<Task<()>>,
     palette: Option<Palette>,
     palette_seq: u64,
-    /// nav_seq seen last render and when its animation started.
-    route_anim: (u64, Instant),
     _subs: Vec<Subscription>,
 }
 
@@ -391,7 +389,6 @@ impl Shell {
             sidebar_load: None,
             palette: None,
             palette_seq: 0,
-            route_anim: (0, Instant::now()),
             _subs: subs,
         };
         this.reload_sidebar(cx);
@@ -1077,7 +1074,7 @@ impl Shell {
         )
     }
 
-    fn render_toasts(toasts: &[Toast]) -> impl IntoElement {
+    fn render_toasts(toasts: &[Toast], window: &mut Window, cx: &mut App) -> impl IntoElement {
         div()
             .absolute()
             .bottom(theme::S6)
@@ -1111,12 +1108,9 @@ impl Shell {
                     .shadow_lg()
                     .child(icon_sized(icon_name, theme::ICON).text_color(t.kind.color()))
                     .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .text_body()
-                            .fg()
-                            .child(t.text.clone()),
+                        ui::selectable(("toast-text", id as usize), &t.text, window, cx)
+                            .w_auto()
+                            .min_w_0(),
                     )
                     .child(
                         IconButton::new(("toast-close", id as usize), AppIcon::X)
@@ -1156,20 +1150,13 @@ impl Render for Shell {
             let s = app.read(cx);
             (s.route().clone(), s.nav_seq(), s.toasts().to_vec())
         };
-        if self.route_anim.0 != nav_seq {
-            self.route_anim = (nav_seq, Instant::now());
-        }
-        let animating = self.route_anim.1.elapsed() < theme::DUR_ENTER * 2;
         let kind = route.kind();
-        let view = self.screen(kind, window, cx);
-        // Cache the screen (it re-renders only when it notifies) except while its enter
-        // animation plays: cached paint would freeze the faded frame.
-        let view = if animating {
-            window.request_animation_frame();
-            view
-        } else {
-            view.cached(StyleRefinement::default().size_full())
-        };
+        // Lay the screen out as an independent root (like `AnyView::cached` does) so the
+        // shell's horizontal flex pass never measures the screen subtree at MinContent,
+        // without caching paint (`TextView` and `Input` hold selection in non-View entities
+        // outside `dispatch_tree.view_node_ids`, so `AnyView::cached` would skip repainting
+        // selection highlights while dragging).
+        let view = ScreenSlot(self.screen(kind, window, cx));
 
         let main = div()
             .flex_1()
@@ -1205,7 +1192,71 @@ impl Render for Shell {
             .children(Root::render_sheet_layer(window, cx))
             .children(Root::render_notification_layer(window, cx))
             // Toasts stay above every overlay.
-            .child(Self::render_toasts(&toasts))
+            .child(Self::render_toasts(&toasts, window, cx))
+    }
+}
+
+/// Hosts the active screen as an independent layout root without paint caching.
+struct ScreenSlot(AnyView);
+
+impl IntoElement for ScreenSlot {
+    type Element = Self;
+
+    fn into_element(self) -> Self::Element {
+        self
+    }
+}
+
+impl Element for ScreenSlot {
+    type RequestLayoutState = ();
+    type PrepaintState = AnyElement;
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Self::RequestLayoutState) {
+        let mut style = Style::default();
+        style.refine(&StyleRefinement::default().size_full());
+        (window.request_layout(style, None, cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut Self::RequestLayoutState,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self::PrepaintState {
+        let mut element = self.0.clone().into_any_element();
+        element.layout_as_root(bounds.size.into(), window, cx);
+        element.prepaint_at(bounds.origin, window, cx);
+        element
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut Self::RequestLayoutState,
+        element: &mut Self::PrepaintState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        element.paint(window, cx);
     }
 }
 

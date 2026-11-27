@@ -612,7 +612,11 @@ impl PipelinesScreen {
         self.touch(cx);
     }
 
-    pub(super) fn render_inspector(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    pub(super) fn render_inspector(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
         let ed = self.ed.as_ref()?;
         let insp = ed.inspector.as_ref()?;
         let node = ed.graph.node(&insp.node)?;
@@ -708,7 +712,10 @@ impl PipelinesScreen {
                         sec("GitHub repo", Some("optional · runs read issues with gh"))
                             .children(input(F::Repo))
                             .child(hint(
+                                "insp-repo-doc",
                                 "owner/name. Start a run with an issue number or URL as its input.",
+                                window,
+                                cx,
                             )),
                     );
             }
@@ -813,9 +820,9 @@ impl PipelinesScreen {
                             })
                         })),
                 );
-                col = col.child(rules.child(hint("Fields: input, title, or out.<node> (an upstream step's summary). No match takes the else port.")));
+                col = col.child(rules.child(hint("insp-rules-doc", "Fields: input, title, or out.<node> (an upstream step's summary). No match takes the else port.", window, cx)));
             }
-            NodeKind::Agent(a) => col = self.agent_sections(a, node, insp, d, cx, col),
+            NodeKind::Agent(a) => col = self.agent_sections(a, node, insp, d, window, cx, col),
             NodeKind::Render(r) => {
                 col = col
                     .child(sec("Workdir", None).children(select(F::Workdir)))
@@ -857,10 +864,10 @@ impl PipelinesScreen {
                                     })
                                 }),
                             ))
-                            .child(hint(match kind {
+                            .child(hint("insp-gate-doc", match kind {
                                 GateKind::Pick => "Shows upstream variants side by side; you pick one or send back.",
                                 GateKind::ApprovePr => "Shows the run's pull request; approving merges it.",
-                            })),
+                            }, window, cx)),
                     )
                     .child(sec("Prompt", Some("review item title")).children(input(F::GatePrompt)))
                     .child(
@@ -1040,12 +1047,14 @@ impl PipelinesScreen {
         )
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn agent_sections(
         &self,
         a: &harness_core::AgentNode,
         node: &Node,
         insp: &Inspector,
         d: &super::data::Detail,
+        window: &mut Window,
         cx: &mut Context<Self>,
         mut col: Div,
     ) -> Div {
@@ -1080,13 +1089,18 @@ impl PipelinesScreen {
             Some(def) => {
                 let id = def.id.clone();
                 agent_sec = agent_sec
-                    .child(hint(format!(
-                        "{} · {} · {} · v{}. Model and tools below override it for this step.",
-                        def.name,
-                        Config::short_model(&def.model),
-                        def.tools.label(),
-                        def.version
-                    )))
+                    .child(hint(
+                        "insp-agent-doc",
+                        &format!(
+                            "{} · {} · {} · v{}. Model and tools below override it for this step.",
+                            def.name,
+                            Config::short_model(&def.model),
+                            def.tools.label(),
+                            def.version
+                        ),
+                        window,
+                        cx,
+                    ))
                     .child(
                         div()
                             .id("pl-insp-agent-link")
@@ -1103,7 +1117,7 @@ impl PipelinesScreen {
                     );
             }
             None if a.agent.is_some() => agent_sec = agent_sec.child(warn("The saved agent this step used no longer exists.")),
-            None => agent_sec = agent_sec.child(hint("Without a saved agent the step has no role prompt; model and tools come from below.")),
+            None => agent_sec = agent_sec.child(hint("insp-noagent-doc", "Without a saved agent the step has no role prompt; model and tools come from below.", window, cx)),
         }
         col = col
             .child(agent_sec)
@@ -1149,7 +1163,10 @@ impl PipelinesScreen {
             let mut s = sec(title, Some(meta));
             if skills.is_empty() {
                 s = s.child(hint(
+                    SharedString::from(format!("insp-noskills-doc-{on_demand}")),
                     "No skills found in the configured skill folders (Settings).",
+                    window,
+                    cx,
                 ));
             } else {
                 s = s.child(div().flex().flex_wrap().gap(px(6.)).children(
@@ -1453,8 +1470,14 @@ fn sec_row(el: impl IntoElement) -> Div {
         .child(el)
 }
 
-fn hint(text: impl Into<SharedString>) -> Div {
-    div().text_label().fg_muted().child(text.into())
+/// A documentation paragraph the user can select and copy. Needs a definite-width parent.
+fn hint(
+    id: impl Into<ElementId>,
+    text: &str,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement {
+    ui::selectable(id, text, window, cx).text_label().fg_muted()
 }
 
 fn warn(text: impl Into<SharedString>) -> Div {

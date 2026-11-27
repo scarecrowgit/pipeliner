@@ -505,8 +505,14 @@ impl PipelinesScreen {
                     .flex()
                     .items_center()
                     .gap(theme::S3)
-                    .child(div().flex_1().text_body().fg_secondary().child(
-                        "Archiving hides the pipeline; its runs stay on the Board and Timeline. Deleting removes it for good.",
+                    .child(div().flex_1().min_w_0().child(
+                        ui::selectable(
+                            "pl-set-archive-doc",
+                            "Archiving hides the pipeline; its runs stay on the Board and Timeline. Deleting removes it for good.",
+                            window,
+                            cx,
+                        )
+                        .fg_secondary(),
                     ))
                     .when(confirm.is_none(), |el| {
                         el.child(Button::new("pl-archive", "Archive").small().on_click(cx.listener(|this, _, _, cx| {

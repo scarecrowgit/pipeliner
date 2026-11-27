@@ -387,7 +387,12 @@ impl TaskScreen {
         h
     }
 
-    fn breadcrumb(&self, d: &ThreadData) -> impl IntoElement {
+    fn breadcrumb(
+        &self,
+        d: &ThreadData,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let sep =
             || ui::icon_sized(AppIcon::ChevronRight, px(12.)).text_color(theme::TEXT_DISABLED);
         let mut row = div()
@@ -409,17 +414,36 @@ impl TaskScreen {
                     .child(c.label.clone())
                     .on_click(move |_, _, cx| state::navigate(route.clone(), cx))
                     .into_any_element(),
-                None => div()
-                    .fg_secondary()
-                    .child(c.label.clone())
-                    .into_any_element(),
+                None => ui::selectable(
+                    SharedString::from(format!(
+                        "task-crumb-cur-{}",
+                        d.task.as_ref().map_or("", |t| t.id.as_str())
+                    )),
+                    &c.label,
+                    window,
+                    cx,
+                )
+                .text_label()
+                .fg_secondary()
+                .w_auto()
+                .min_w_0()
+                .into_any_element(),
             });
         }
         row
     }
 
     /// Actor, model, folder and branch (mono, click to copy).
-    fn meta_row(&self, t: &CoreTask, d: &ThreadData) -> impl IntoElement {
+    fn meta_row(
+        &self,
+        t: &CoreTask,
+        d: &ThreadData,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let breadcrumb = self.breadcrumb(d, window, cx);
+        let actor = (!t.actor.is_empty()).then(|| meta_item("Actor", &t.actor, &t.id, window, cx));
+        let model = (!t.model.is_empty()).then(|| meta_item("Model", &t.model, &t.id, window, cx));
         div()
             .flex()
             .flex_none()
@@ -430,14 +454,10 @@ impl TaskScreen {
             .py(theme::S3)
             .border_b_1()
             .border_color(theme::LINE)
-            .child(self.breadcrumb(d))
+            .child(breadcrumb)
             .child(div().flex_1())
-            .when(!t.actor.is_empty(), |r| {
-                r.child(meta_item("Actor", t.actor.clone()))
-            })
-            .when(!t.model.is_empty(), |r| {
-                r.child(meta_item("Model", t.model.clone()))
-            })
+            .children(actor)
+            .children(model)
             .when_some(t.cwd.clone(), |r, p| {
                 r.child(copy_chip("task-cwd", AppIcon::Folder, p))
             })
@@ -526,7 +546,17 @@ impl TaskScreen {
                 .fg_muted()
                 .child(div().flex_none().child("—"))
                 .child(div().flex_none().child(time.clone()))
-                .child(div().flex_1().min_w_0().child(text.clone()))
+                .child(
+                    ui::selectable_text(
+                        SharedString::from(format!("sys-txt-{id}")),
+                        text,
+                        window,
+                        cx,
+                    )
+                    .fg_muted()
+                    .flex_1()
+                    .min_w_0(),
+                )
                 .into_any_element(),
             Entry::User {
                 id,
@@ -576,7 +606,16 @@ impl TaskScreen {
                             .when(!mine, |d| {
                                 d.bg(theme::SURFACE).border_color(theme::LINE_STRONG)
                             })
-                            .child(text.clone()),
+                            .child(
+                                ui::selectable(
+                                    SharedString::from(format!("usr-txt-{id}")),
+                                    text,
+                                    window,
+                                    cx,
+                                )
+                                .w_auto()
+                                .min_w_0(),
+                            ),
                     )
                     .when(mine, |d| {
                         d.child(div().text_label().fg_accent().child(if *delivered {
@@ -731,7 +770,13 @@ impl TaskScreen {
                                                 .border_1()
                                                 .border_color(theme::LINE)
                                                 .overflow_hidden()
-                                                .child(ui::DiffView::new(d.clone()).max_lines(300)),
+                                                .child(
+                                                    ui::DiffView::new(d.clone())
+                                                        .id(SharedString::from(format!(
+                                                            "tool-diff-{id}"
+                                                        )))
+                                                        .max_lines(300),
+                                                ),
                                         ),
                                     None => div()
                                         .flex()
@@ -1349,7 +1394,7 @@ impl Render for TaskScreen {
                 .into_any_element(),
             Some(t) => {
                 let header = self.header(t, data.newer.clone(), cx);
-                let meta = self.meta_row(t, &data);
+                let meta = self.meta_row(t, &data, window, cx);
                 let stats = self.stats(t, &data);
                 let thread = self.thread(&data, t, window, cx);
                 if can_message(t, data.newer.is_some()) {
@@ -1646,14 +1691,30 @@ fn fmt_tokens(n: u64) -> String {
 
 // ---- small pieces -------------------------------------------------------------------
 
-fn meta_item(label: &'static str, value: String) -> Div {
+fn meta_item(
+    label: &'static str,
+    value: &str,
+    t_id: &str,
+    window: &mut Window,
+    cx: &mut App,
+) -> Div {
     div()
         .flex()
         .items_center()
         .gap(theme::S2)
         .text_label()
         .child(div().fg_muted().child(label))
-        .child(div().fg_secondary().child(value))
+        .child(
+            ui::selectable_text(
+                SharedString::from(format!("task-meta-{label}-{t_id}")),
+                value,
+                window,
+                cx,
+            )
+            .fg_secondary()
+            .w_auto()
+            .min_w_0(),
+        )
 }
 
 /// Mono chip that copies its text on click.

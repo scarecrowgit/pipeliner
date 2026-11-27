@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use gpui::{
-    img, pulsating_between, Animation, AnimationExt as _, HighlightStyle, ObjectFit,
-    ScrollWheelEvent, StyledImage as _, StyledText,
+    img, pulsating_between, Animation, AnimationExt as _, ObjectFit, ScrollWheelEvent,
+    StyledImage as _,
 };
 use harness_core::{Card, ChatMode, DecisionKind, Message, Role, Task, ToolCall};
 
@@ -167,13 +167,13 @@ impl ChatScreen {
             (Some(kind), _) => self.render_card(m, kind, window, cx),
             (None, Role::User) => {
                 let steering = !m.delivered && self.task_status().is_some_and(|s| s.is_active());
-                user_message(m, steering).into_any_element()
+                user_message(m, steering, window, cx).into_any_element()
             }
             (None, Role::Assistant) => self.assistant_message(m, window, cx).into_any_element(),
             (None, Role::Tool) => self
                 .tool_row(None, m.author.clone(), Some(m), m, cx)
                 .into_any_element(),
-            (None, Role::System) => system_note(&m.content).into_any_element(),
+            (None, Role::System) => system_note(&m.id, &m.content, window, cx).into_any_element(),
         }
     }
 
@@ -235,12 +235,12 @@ impl ChatScreen {
             )
             .when(!text.is_empty(), |d| {
                 // The column's width, so a long URL wraps instead of running past it.
-                d.child(
-                    div()
-                        .w_full()
-                        .min_w_0()
-                        .child(ui::markdown(eid("msg-md", &m.id), text, window, cx)),
-                )
+                d.child(div().w_full().min_w_0().child(ui::markdown(
+                    eid("msg-md", &m.id),
+                    text,
+                    window,
+                    cx,
+                )))
             })
             .when(m.partial, |d| d.child(caret(&m.id)))
             .children(m.tool_calls.iter().map(|c| {
@@ -362,15 +362,16 @@ impl ChatScreen {
                         .border_color(theme::LINE_SUBTLE)
                         .when_some(call, |d, c| {
                             // A successful edit shows as a diff, other calls as their arguments.
-                            let diff = result
-                                .filter(|r| !r.content.starts_with("Error"))
-                                .and_then(|r| {
-                                    harness_engine::tools::call_diff(
-                                        &c.name,
-                                        &c.arguments,
-                                        Some(&r.content),
-                                    )
-                                });
+                            let diff =
+                                result
+                                    .filter(|r| !r.content.starts_with("Error"))
+                                    .and_then(|r| {
+                                        harness_engine::tools::call_diff(
+                                            &c.name,
+                                            &c.arguments,
+                                            Some(&r.content),
+                                        )
+                                    });
                             match diff {
                                 Some(text) => d.child(label("Change")).child(
                                     div()
@@ -379,8 +380,11 @@ impl ChatScreen {
                                         .border_color(theme::LINE)
                                         .overflow_hidden()
                                         .child(
-                                            crate::ui::DiffView::new(crate::ui::ParsedDiff::parse(&text))
-                                                .max_lines(300),
+                                            crate::ui::DiffView::new(crate::ui::ParsedDiff::parse(
+                                                &text,
+                                            ))
+                                            .id(eid("chat-tool-diff", &c.id))
+                                            .max_lines(300),
                                         ),
                                 ),
                                 None => d.child(label("Arguments")).child(
@@ -424,17 +428,19 @@ impl ChatScreen {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         match kind {
-            Card::Plan { task_id, steps } => {
-                self.plan_card(m, task_id, steps, cx).into_any_element()
-            }
+            Card::Plan { task_id, steps } => self
+                .plan_card(m, task_id, steps, window, cx)
+                .into_any_element(),
             Card::Run { run_id } => div()
                 .flex()
                 .flex_col()
                 .gap(theme::S3)
-                .when(!m.content.trim().is_empty(), |d| d.child(event_line(m)))
+                .when(!m.content.trim().is_empty(), |d| {
+                    d.child(event_line(m, window, cx))
+                })
                 .child(
                     match self.detail.as_ref().and_then(|d| d.runs.get(run_id)) {
-                        Some(info) => self.run_card(info, cx).into_any_element(),
+                        Some(info) => self.run_card(info, window, cx).into_any_element(),
                         None => card()
                             .child(Skeleton::new(eid("run-skel", run_id)).h(px(60.)))
                             .into_any_element(),
@@ -445,11 +451,16 @@ impl ChatScreen {
                 .flex()
                 .flex_col()
                 .gap(theme::S2)
-                .child(system_note(if m.content.is_empty() {
-                    "Sub-agents started"
-                } else {
-                    &m.content
-                }))
+                .child(system_note(
+                    &m.id,
+                    if m.content.is_empty() {
+                        "Sub-agents started"
+                    } else {
+                        &m.content
+                    },
+                    window,
+                    cx,
+                ))
                 .into_any_element(),
             Card::Task { task_id } => {
                 let task = self.find_task(task_id);
@@ -507,6 +518,7 @@ impl ChatScreen {
         m: &Message,
         task_id: &Id,
         steps: &[String],
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let state = self
@@ -558,7 +570,12 @@ impl ChatScreen {
                     .border_t_1()
                     .border_color(theme::LINE_SUBTLE)
                     .child(div().w(px(20.)).flex_none().text_mono().fg_muted().child((i + 1).to_string()))
-                    .child(div().flex_1().min_w_0().text_body().fg_secondary().child(s.clone()))
+                    .child(
+                        ui::selectable(eid("plan-step", &format!("{}-{i}", m.id)), s, window, cx)
+                            .fg_secondary()
+                            .flex_1()
+                            .min_w_0(),
+                    )
             })))
             .child(
                 div()
@@ -642,7 +659,12 @@ impl ChatScreen {
             })
     }
 
-    fn run_card(&self, info: &RunInfo, cx: &mut Context<Self>) -> impl IntoElement {
+    fn run_card(
+        &self,
+        info: &RunInfo,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let run = &info.run;
         let total = info.nodes.len().max(1);
         let done = info.done_nodes();
@@ -760,7 +782,11 @@ impl ChatScreen {
                 }),
             ))
             .when_some(run.error.clone(), |c, e| {
-                c.child(div().text_label().text_color(theme::DANGER).child(e))
+                c.child(
+                    ui::selectable_text(eid("run-err", rid), &e, window, cx)
+                        .text_label()
+                        .text_color(theme::DANGER),
+                )
             })
             .child(
                 div()
@@ -1001,33 +1027,18 @@ fn subtask_item(t: &Task) -> impl IntoElement {
 }
 
 /// "You · 09:40" and the message in an accent bubble, right aligned.
-fn user_message(m: &Message, steering: bool) -> impl IntoElement {
+fn user_message(
+    m: &Message,
+    steering: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement {
     let content = m.content.trim().to_string();
     let text_empty = content.is_empty();
-    // Highlight a leading `/run name` or `@Agent` like the composer suggests them.
-    let token_len = if let Some(rest) = content.strip_prefix("/run ") {
-        rest.find(char::is_whitespace)
-            .map(|i| i + 5)
-            .unwrap_or(content.len())
-    } else if content.starts_with('@') || content.starts_with('/') {
-        content.find(char::is_whitespace).unwrap_or(content.len())
-    } else {
-        0
-    };
-    let text = StyledText::new(content).with_highlights(
-        (token_len > 0)
-            .then(|| {
-                (
-                    0..token_len,
-                    HighlightStyle {
-                        color: Some(theme::ACCENT_TEXT),
-                        ..Default::default()
-                    },
-                )
-            })
-            .into_iter()
-            .collect::<Vec<_>>(),
-    );
+    // Selectable, so the exact text can be highlighted and copied.
+    let text = ui::selectable(eid("usr-msg", &m.id), &content, window, cx)
+        .w_auto()
+        .min_w_0();
     let author = if m.author.is_empty() || m.author == "you" {
         "You".to_string()
     } else {
@@ -1164,33 +1175,51 @@ fn sent_image(message: &str, ix: usize, a: &harness_core::Attachment) -> impl In
 }
 
 /// An engine note: small, centered.
-fn system_note(text: &str) -> impl IntoElement {
+fn system_note(id: &str, text: &str, window: &mut Window, cx: &mut App) -> impl IntoElement {
     div()
         .flex()
         .items_center()
         .gap(theme::S3)
         .child(div().flex_1().h(px(1.)).bg(theme::LINE))
         .child(
-            div()
-                .max_w(relative(0.8))
-                .text_label()
-                .fg_muted()
-                .text_center()
-                .child(text.to_string()),
+            div().max_w(relative(0.8)).child(
+                ui::selectable(eid("sys-note", id), text, window, cx)
+                    .text_label()
+                    .fg_muted()
+                    .w_auto()
+                    .min_w_0(),
+            ),
         )
         .child(div().flex_1().h(px(1.)).bg(theme::LINE))
 }
 
 /// `09:41 · Started run #12 · title` in mono, like the mockup's event lines.
-fn event_line(m: &Message) -> impl IntoElement {
+fn event_line(m: &Message, window: &mut Window, cx: &mut App) -> impl IntoElement {
     div()
         .flex()
-        .items_center()
+        .items_start()
         .gap(theme::S2)
         .text_mono()
         .fg_muted()
-        .child(div().w(px(16.)).h(px(1.)).bg(theme::LINE_STRONG))
-        .child(format!("{} · {}", clock(m.created_at), m.content.trim()))
+        .child(
+            div()
+                .flex_none()
+                .mt(px(10.))
+                .w(px(16.))
+                .h(px(1.))
+                .bg(theme::LINE_STRONG),
+        )
+        .child(
+            ui::selectable_text(
+                eid("evt-line", &m.id),
+                &format!("{} · {}", clock(m.created_at), m.content.trim()),
+                window,
+                cx,
+            )
+            .fg_muted()
+            .flex_1()
+            .min_w_0(),
+        )
 }
 
 /// "Today · Wednesday, Nov 25" between days.

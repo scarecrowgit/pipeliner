@@ -689,7 +689,7 @@ impl PipelinesScreen {
             .px(theme::S6);
         let content = match self.tab {
             Tab::Graph => self.render_graph_tab(window, cx),
-            Tab::Runs => self.render_runs_tab(cx),
+            Tab::Runs => self.render_runs_tab(window, cx),
             Tab::Settings => self.render_settings_tab(window, cx),
         };
         screen()

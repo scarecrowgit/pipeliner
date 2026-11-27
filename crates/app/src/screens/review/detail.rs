@@ -34,9 +34,9 @@ impl ReviewScreen {
             .max_w_full();
         col = col
             .child(self.breadcrumb(item))
-            .child(self.title_row(item, cx));
+            .child(self.title_row(item, window, cx));
         if let Some(run) = &item.run {
-            col = col.child(input_summary(run));
+            col = col.child(input_summary(&id, run, window, cx));
             col = col.child(chain(run));
         }
         if let Some(err) = &item.last_failure {
@@ -59,7 +59,7 @@ impl ReviewScreen {
                 );
             }
             ItemKind::ApprovePr => {
-                col = col.child(self.pr_card(item, cx));
+                col = col.child(self.pr_card(item, window, cx));
                 col = col.child(self.summary_diff(item, window, cx));
                 col = col.child(
                     div()
@@ -72,7 +72,7 @@ impl ReviewScreen {
             }
             ItemKind::Plan => {
                 col = col
-                    .child(self.plan_card(item, cx))
+                    .child(self.plan_card(item, window, cx))
                     .child(self.note_panel(item, cx));
             }
             ItemKind::Other => {
@@ -136,7 +136,12 @@ impl ReviewScreen {
     }
 
     /// Title, reference chip, status and links to the chat and the thread.
-    fn title_row(&self, item: &Item, cx: &mut Context<Self>) -> impl IntoElement {
+    fn title_row(
+        &self,
+        item: &Item,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let t = &item.task;
         let (thread_id, chat) = (
             t.id.clone(),
@@ -152,7 +157,19 @@ impl ReviewScreen {
             .content_start()
             .gap(theme::S3)
             // Never wider than the row: a long title wraps instead of running off.
-            .child(div().max_w_full().text_title().fg().child(t.title.clone()))
+            .child(
+                ui::selectable(
+                    SharedString::from(format!("review-title-{}", t.id)),
+                    &t.title,
+                    window,
+                    cx,
+                )
+                .text_title()
+                .fg()
+                .w_auto()
+                .min_w_0()
+                .max_w_full(),
+            )
             .when_some(
                 item.run.as_ref().and_then(|r| r.external_ref.clone()),
                 |d, r| d.child(Badge::new(r).mono()),
@@ -496,7 +513,12 @@ impl ReviewScreen {
     // ---- Approve PR ------------------------------------------------------------------
 
     /// The pull request: link, stats and the three outcomes.
-    fn pr_card(&self, item: &Item, cx: &mut Context<Self>) -> impl IntoElement {
+    fn pr_card(
+        &self,
+        item: &Item,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let v = item.variants.first();
         let url = item.pr_url.clone();
         card()
@@ -511,21 +533,21 @@ impl ReviewScreen {
                         theme::ACCENT_TEXT,
                     ))
                     .child(match url {
-                        Some(u) => {
-                            let open = u.clone();
-                            div()
-                                .id("review-pr-link")
-                                .flex_1()
-                                .min_w_0()
-                                .ellipsis()
-                                .text_mono()
-                                .fg_accent()
-                                .cursor_pointer()
-                                .hover(|s| s.underline())
-                                .child(u)
-                                .on_click(move |_, _, cx| cx.open_url(&open))
-                                .into_any_element()
-                        }
+                        // `<url>` is an autolink: clickable, and selectable by dragging.
+                        Some(u) => ui::markdown(
+                            SharedString::from(format!("review-pr-link-{}", item.task.id)),
+                            format!("<{u}>"),
+                            window,
+                            cx,
+                        )
+                        .style(gpui_component::text::TextViewStyle {
+                            paragraph_gap: gpui::rems(0.),
+                            ..Default::default()
+                        })
+                        .text_mono()
+                        .flex_1()
+                        .min_w_0()
+                        .into_any_element(),
                         None => div()
                             .flex_1()
                             .text_body()
@@ -701,9 +723,28 @@ impl ReviewScreen {
                     })
                 };
                 let open_key = key.clone();
+                let viewed_check = Checkbox::new(SharedString::from(format!(
+                    "review-viewed-{}-{ix}",
+                    vv.v.id
+                )))
+                .label("Viewed")
+                .small()
+                .checked(viewed)
+                .on_click(cx.listener(move |this, checked: &bool, _, cx| {
+                    if *checked {
+                        this.viewed.insert(key.clone());
+                    } else {
+                        this.viewed.remove(&key);
+                    }
+                    cx.notify();
+                }));
                 div()
-                    .relative()
-                    .child(DiffView::new(shown).max_lines(1500))
+                    .child(
+                        DiffView::new(shown)
+                            .id(SharedString::from(format!("review-diff-{}-{ix}", vv.v.id)))
+                            .max_lines(1500)
+                            .header_right(viewed_check),
+                    )
                     .when(folded, |d| {
                         d.child(
                             div()
@@ -736,40 +777,17 @@ impl ReviewScreen {
                                 ),
                         )
                     })
-                    .child(
-                        div()
-                            .absolute()
-                            .top_0()
-                            .right(theme::S4)
-                            .h(px(40.))
-                            .flex()
-                            .items_center()
-                            .child(
-                                Checkbox::new(SharedString::from(format!(
-                                    "review-viewed-{}-{ix}",
-                                    vv.v.id
-                                )))
-                                .label("Viewed")
-                                .small()
-                                .checked(viewed)
-                                .on_click(cx.listener(
-                                    move |this, checked: &bool, _, cx| {
-                                        if *checked {
-                                            this.viewed.insert(key.clone());
-                                        } else {
-                                            this.viewed.remove(&key);
-                                        }
-                                        cx.notify();
-                                    },
-                                )),
-                            ),
-                    )
             }))
     }
 
     // ---- Plan approval -----------------------------------------------------------------
 
-    fn plan_card(&self, item: &Item, cx: &mut Context<Self>) -> impl IntoElement {
+    fn plan_card(
+        &self,
+        item: &Item,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let chat = item.chat_id.clone();
         panel()
             .child(
@@ -805,12 +823,18 @@ impl ReviewScreen {
                             .when(i > 0, |d| d.border_t_1().border_color(theme::LINE))
                             .child(step_number(i + 1))
                             .child(
-                                div()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .text_body()
-                                    .fg_secondary()
-                                    .child(s.clone()),
+                                ui::selectable(
+                                    SharedString::from(format!(
+                                        "review-plan-step-{}-{i}",
+                                        item.task.id
+                                    )),
+                                    s,
+                                    window,
+                                    cx,
+                                )
+                                .fg_secondary()
+                                .flex_1()
+                                .min_w_0(),
                             )
                     }))
                     .into_any_element()
@@ -1121,12 +1145,19 @@ fn step_number(n: usize) -> Div {
 }
 
 /// Upstream step outputs: the input first, then one row per finished step.
-fn input_summary(run: &RunInfo) -> impl IntoElement {
+fn input_summary(
+    task_id: &str,
+    run: &RunInfo,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement {
     let input = data::first_line(&run.input);
-    let row = |name: String, text: String, cost: Option<f64>, first: bool| {
+    let mut ix = 0usize;
+    let mut row = |name: String, text: String, cost: Option<f64>, first: bool| {
+        ix += 1;
         div()
             .flex()
-            .items_baseline()
+            .items_start()
             .gap(theme::S4)
             .px(theme::S4)
             .py(px(10.))
@@ -1141,13 +1172,15 @@ fn input_summary(run: &RunInfo) -> impl IntoElement {
                     .child(name),
             )
             .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .text_body()
-                    .fg_secondary()
-                    .ellipsis()
-                    .child(text),
+                ui::selectable(
+                    SharedString::from(format!("review-led-{task_id}-{ix}")),
+                    &text,
+                    window,
+                    cx,
+                )
+                .fg_secondary()
+                .flex_1()
+                .min_w_0(),
             )
             .when_some(cost, |d, c| {
                 d.child(

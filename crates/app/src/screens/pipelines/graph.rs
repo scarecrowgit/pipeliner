@@ -467,7 +467,7 @@ impl PipelinesScreen {
         self.ensure_inspector(window, cx);
         let palette = self.render_palette(cx);
         let canvas = self.render_canvas(cx);
-        let inspector = self.render_inspector(cx);
+        let inspector = self.render_inspector(window, cx);
         div()
             .size_full()
             .flex()

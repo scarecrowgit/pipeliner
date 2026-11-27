@@ -21,9 +21,9 @@ use harness_engine::{templates, update};
 use super::prelude::*;
 #[path = "settings_skills.rs"]
 mod skills_ui;
-use skills_ui::SkillsUi;
 use crate::ui::input::{self, InputEvent};
 use crate::ui::select::{self as sel, Options, SelectEvent, SelectOption};
+use skills_ui::SkillsUi;
 
 type Errors = HashMap<String, String>;
 
@@ -502,7 +502,8 @@ impl SettingsScreen {
                 .ok()
                 .and_then(|r| {
                     let (name, slug) = r.split_once(':')?;
-                    name.eq_ignore_ascii_case("settings").then(|| Section::from_slug(slug))?
+                    name.eq_ignore_ascii_case("settings")
+                        .then(|| Section::from_slug(slug))?
                 })
                 .unwrap_or(Section::Models),
             tests: HashMap::new(),
@@ -1050,6 +1051,18 @@ fn hint(text: impl Into<SharedString>) -> Div {
     div().text_label().fg_muted().child(text.into())
 }
 
+/// A standalone documentation paragraph the user can select and copy (paths, commands,
+/// env vars). `hint` stays for the tiny inline sub-labels next to a field label. Needs a
+/// definite-width parent; give it a unique `id` per screen.
+pub(super) fn doc_hint(
+    id: impl Into<ElementId>,
+    text: &str,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement {
+    ui::selectable(id, text, window, cx).text_label().fg_muted()
+}
+
 /// Label, optional muted hint, the control, and a validation message.
 fn block(
     label: &'static str,
@@ -1075,7 +1088,12 @@ fn block(
         })
 }
 
-fn mono_row(id: &'static str, text: String, cx: &mut Context<SettingsScreen>) -> Div {
+fn mono_row(
+    id: &'static str,
+    text: String,
+    window: &mut Window,
+    cx: &mut Context<SettingsScreen>,
+) -> Div {
     let copy = text.clone();
     div()
         .flex()
@@ -1085,7 +1103,8 @@ fn mono_row(id: &'static str, text: String, cx: &mut Context<SettingsScreen>) ->
             div()
                 .flex_1()
                 .min_w_0()
-                .h(theme::CONTROL_H_SM)
+                .min_h(theme::CONTROL_H_SM)
+                .py(px(4.))
                 .flex()
                 .items_center()
                 .px(theme::S3)
@@ -1093,9 +1112,10 @@ fn mono_row(id: &'static str, text: String, cx: &mut Context<SettingsScreen>) ->
                 .bg(theme::SURFACE_RAISED)
                 .border_1()
                 .border_color(theme::LINE)
-                .text_mono()
-                .ellipsis()
-                .child(text),
+                .child(
+                    ui::selectable_text(SharedString::from(format!("{id}-val")), &text, window, cx)
+                        .fg(),
+                ),
         )
         .child(
             Button::new(id, "Copy")
@@ -1109,7 +1129,7 @@ fn mono_row(id: &'static str, text: String, cx: &mut Context<SettingsScreen>) ->
 }
 
 impl Render for SettingsScreen {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let header = PageHeader::new("Settings")
             .subtitle(Config::path().display().to_string())
             .when(self.dirty(), |h| {
@@ -1160,13 +1180,13 @@ impl Render for SettingsScreen {
             }));
 
         let content = match self.section {
-            Section::Models => self.render_models(cx).into_any_element(),
-            Section::Skills => self.render_skills(cx).into_any_element(),
-            Section::Rules => self.render_rules(cx).into_any_element(),
-            Section::Budgets => self.render_budgets(cx).into_any_element(),
-            Section::Execution => self.render_execution(cx).into_any_element(),
-            Section::Prices => self.render_prices(cx).into_any_element(),
-            Section::App => self.render_app(cx).into_any_element(),
+            Section::Models => self.render_models(window, cx).into_any_element(),
+            Section::Skills => self.render_skills(window, cx).into_any_element(),
+            Section::Rules => self.render_rules(window, cx).into_any_element(),
+            Section::Budgets => self.render_budgets(window, cx).into_any_element(),
+            Section::Execution => self.render_execution(window, cx).into_any_element(),
+            Section::Prices => self.render_prices(window, cx).into_any_element(),
+            Section::App => self.render_app(window, cx).into_any_element(),
         };
 
         let show_bar = self.dirty() || !self.errors.is_empty();
@@ -1270,7 +1290,7 @@ impl SettingsScreen {
 
     // ---- Models & providers ------------------------------------------------------
 
-    fn render_models(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_models(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let f = &self.form;
         let dirty = self.dirty();
 
@@ -1418,7 +1438,7 @@ impl SettingsScreen {
                         .border_color(theme::LINE)
                         .child(div().flex_1().min_w_0().text_mono().ellipsis().child(model))
                         .when(is_default, |d| d.child(Badge::new("default").accent()))
-                        .child(test_result(st, ix))
+                        .child(test_result(st, ix, window, cx))
                         .child(
                             Button::new(("model-test", ix), "Test")
                                 .small()
@@ -1466,6 +1486,7 @@ impl SettingsScreen {
                                 .child(self.test_button(
                                     "default-test",
                                     f.default_model.clone(),
+                                    window,
                                     cx,
                                 )),
                             None,
@@ -1479,7 +1500,12 @@ impl SettingsScreen {
                                 .flex()
                                 .gap(theme::S2)
                                 .child(div().flex_1().min_w_0().child(sel::select(&f.fast_sel)))
-                                .child(self.test_button("fast-test", f.fast_model.clone(), cx)),
+                                .child(self.test_button(
+                                    "fast-test",
+                                    f.fast_model.clone(),
+                                    window,
+                                    cx,
+                                )),
                             None,
                         )),
                     ),
@@ -1530,6 +1556,7 @@ impl SettingsScreen {
         &self,
         id: &'static str,
         model: String,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let running = matches!(self.tests.get(&model), Some(TestState::Running));
@@ -1539,7 +1566,7 @@ impl SettingsScreen {
             .flex()
             .items_center()
             .gap(theme::S2)
-            .child(test_result(result, 1000))
+            .child(test_result(result, 1000, window, cx))
             .child(
                 Button::new(id, "Test")
                     .icon(AppIcon::Zap)
@@ -1552,7 +1579,7 @@ impl SettingsScreen {
 
     // ---- Workspace rules ----------------------------------------------------------
 
-    fn render_rules(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_rules(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let text = self.form.rules.read(cx).value();
         let chars = text.chars().count();
         let lines = text.lines().filter(|l| !l.trim().is_empty()).count();
@@ -1563,14 +1590,14 @@ impl SettingsScreen {
                     .icon(AppIcon::File)
                     .child(Badge::new("prompt layer 1").accent()),
             )
-            .child(hint("Sent with every call of every agent and chat: language, voice, house rules. Agents can't edit this layer. A rule that only one agent needs belongs in its role (layer 2, on the Agents screen)."))
+            .child(doc_hint("set-rules-doc", "Sent with every call of every agent and chat: language, voice, house rules. Agents can't edit this layer. A rule that only one agent needs belongs in its role (layer 2, on the Agents screen).", window, cx))
             .child(input::composer_field(&self.form.rules))
             .child(hint(format!("{lines} rule line{} · ~{} tokens · {chars} chars", if lines == 1 { "" } else { "s" }, chars.div_ceil(4))))
     }
 
     // ---- Budgets --------------------------------------------------------------------
 
-    fn render_budgets(&self, _cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_budgets(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let f = &self.form;
         card()
             .gap(theme::S4)
@@ -1582,12 +1609,12 @@ impl SettingsScreen {
                     .child(div().flex_1().child(block("Daily budget", None, input::field(&f.daily), self.err("budget.daily"))))
                     .child(div().flex_1().child(block("Monthly budget", None, input::field(&f.monthly), self.err("budget.monthly")))),
             )
-            .child(hint("Display only: the sidebar shows spend against these numbers. Nothing is stopped when they are reached; limits that pause or stop work are policies, which are not part of this release."))
+            .child(doc_hint("set-budgets-doc", "Display only: the sidebar shows spend against these numbers. Nothing is stopped when they are reached; limits that pause or stop work are policies, which are not part of this release.", window, cx))
     }
 
     // ---- Execution --------------------------------------------------------------------
 
-    fn render_execution(&self, _cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_execution(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let f = &self.form;
         let run = card()
             .gap(theme::S4)
@@ -1604,46 +1631,54 @@ impl SettingsScreen {
                 input::field(&f.render_cmd),
                 self.err("render"),
             ))
-            .child(hint("Placeholders: {in} input HTML file, {out} output PNG, {w} width, {h} height. Empty uses chromium from PATH, else nix-shell -p chromium."));
+            .child(doc_hint("set-exec-doc", "Placeholders: {in} input HTML file, {out} output PNG, {w} width, {h} height. Empty uses chromium from PATH, else nix-shell -p chromium.", window, cx));
 
         run
     }
 
     // ---- Prices -------------------------------------------------------------------------
 
-    fn render_prices(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let rows = self.form.prices.iter().enumerate().map(|(ix, r)| {
-            let uid = r.uid;
-            let e = |k: &str| self.err(&format!("price.{ix}.{k}"));
-            div()
-                .flex()
-                .items_start()
-                .gap(theme::S3)
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .child(block_plain(input::field_sm(&r.family), e("family"))),
-                )
-                .child(
-                    div()
-                        .w(px(140.))
-                        .flex_none()
-                        .child(block_plain(input::field_sm(&r.input), e("input"))),
-                )
-                .child(
-                    div()
-                        .w(px(140.))
-                        .flex_none()
-                        .child(block_plain(input::field_sm(&r.output), e("output"))),
-                )
-                .child(
-                    IconButton::new(("price-del", uid), AppIcon::X)
-                        .small()
-                        .tooltip("Remove")
-                        .on_click(cx.listener(move |this, _, _, cx| this.remove_price(uid, cx))),
-                )
-        });
+    fn render_prices(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let rows = self
+            .form
+            .prices
+            .iter()
+            .enumerate()
+            .map(|(ix, r)| {
+                let uid = r.uid;
+                let e = |k: &str| self.err(&format!("price.{ix}.{k}"));
+                div()
+                    .flex()
+                    .items_start()
+                    .gap(theme::S3)
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(block_plain(input::field_sm(&r.family), e("family"))),
+                    )
+                    .child(
+                        div()
+                            .w(px(140.))
+                            .flex_none()
+                            .child(block_plain(input::field_sm(&r.input), e("input"))),
+                    )
+                    .child(
+                        div()
+                            .w(px(140.))
+                            .flex_none()
+                            .child(block_plain(input::field_sm(&r.output), e("output"))),
+                    )
+                    .child(
+                        IconButton::new(("price-del", uid), AppIcon::X)
+                            .small()
+                            .tooltip("Remove")
+                            .on_click(
+                                cx.listener(move |this, _, _, cx| this.remove_price(uid, cx)),
+                            ),
+                    )
+            })
+            .collect::<Vec<_>>();
         card()
             .gap(theme::S3)
             .child(
@@ -1652,7 +1687,7 @@ impl SettingsScreen {
                     .meta("USD per 1M tokens")
                     .child(Button::new("price-add", "Add family").small().icon(AppIcon::Plus).on_click(cx.listener(|this, _, window, cx| this.add_price(window, cx)))),
             )
-            .child(hint("Costs are estimated from these. A row matches every model whose id contains its family name (the longest match wins); models without a match cost nothing."))
+            .child(doc_hint("set-prices-doc", "Costs are estimated from these. A row matches every model whose id contains its family name (the longest match wins); models without a match cost nothing.", window, cx))
             .child(
                 div()
                     .flex()
@@ -1667,22 +1702,21 @@ impl SettingsScreen {
 
     // ---- App & updates ----------------------------------------------------------------------
 
-    fn render_app(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_app(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let f = &self.form;
         let u = &self.upd;
         let repo = card()
             .gap(theme::S3)
             .child(SectionHeader::new("This app's repository").icon(AppIcon::GitBranch))
-            .child(hint("Used by self-improvement pipelines and by updates. Empty uses the folder this build came from."))
+            .child(doc_hint("set-repo-doc", "Used by self-improvement pipelines and by updates. Empty uses the folder this build came from.", window, cx))
             .child(input::field(&f.self_repo));
 
         let status: AnyElement = match (&u.status, u.loading) {
             (None, true) => hint("Checking…").into_any_element(),
             (None, false) => hint("Not checked yet.").into_any_element(),
-            (Some(Err(e)), _) => div()
+            (Some(Err(e)), _) => ui::selectable_text("upd-err", e, window, cx)
                 .text_label()
                 .text_color(theme::DANGER)
-                .child(e.clone())
                 .into_any_element(),
             (Some(Ok(s)), _) => div()
                 .flex()
@@ -1711,19 +1745,11 @@ impl SettingsScreen {
                         })
                         .when(s.dirty, |d| d.child(Badge::new("local changes").danger())),
                 )
+                .child(ui::selectable_text("upd-head", &s.head, window, cx).fg_secondary())
                 .child(
-                    div()
-                        .text_mono()
-                        .fg_secondary()
-                        .ellipsis()
-                        .child(s.head.clone()),
-                )
-                .child(
-                    div()
+                    ui::selectable_text("upd-repo-path", &s.repo.display().to_string(), window, cx)
                         .text_label()
-                        .fg_muted()
-                        .ellipsis()
-                        .child(s.repo.display().to_string()),
+                        .fg_muted(),
                 )
                 .into_any_element(),
         };
@@ -1768,6 +1794,7 @@ impl SettingsScreen {
                 mono_row(
                     "copy-config",
                     harness_core::paths::config_dir().display().to_string(),
+                    window,
                     cx,
                 ),
                 None,
@@ -1778,6 +1805,7 @@ impl SettingsScreen {
                 mono_row(
                     "copy-data",
                     harness_core::paths::data_dir().display().to_string(),
+                    window,
                     cx,
                 ),
                 None,
@@ -1815,7 +1843,7 @@ fn block_plain(control: impl IntoElement, error: Option<&String>) -> Div {
 }
 
 /// The outcome of a model test: spinner text, latency badge, or the error.
-fn test_result(st: Option<&TestState>, ix: usize) -> AnyElement {
+fn test_result(st: Option<&TestState>, ix: usize, window: &mut Window, cx: &mut App) -> AnyElement {
     match st {
         None => div().into_any_element(),
         Some(TestState::Running) => div()
@@ -1835,18 +1863,16 @@ fn test_result(st: Option<&TestState>, ix: usize) -> AnyElement {
                 .tooltip(move |window, cx| Tooltip::new(tip.clone()).build(window, cx))
                 .into_any_element()
         }
-        Some(TestState::Err(e)) => {
-            let full = e.clone();
-            let short: String = e.lines().next().unwrap_or("").chars().take(60).collect();
-            div()
-                .id(("test-err", ix))
-                .max_w(px(260.))
-                .text_label()
-                .text_color(theme::DANGER)
-                .ellipsis()
-                .child(short)
-                .tooltip(move |window, cx| Tooltip::new(full.clone()).build(window, cx))
-                .into_any_element()
-        }
+        Some(TestState::Err(e)) => div()
+            .id(("test-err", ix))
+            .max_w(px(320.))
+            .child(
+                ui::selectable_text(("test-err-txt", ix), e.trim(), window, cx)
+                    .text_label()
+                    .text_color(theme::DANGER)
+                    .w_auto()
+                    .min_w_0(),
+            )
+            .into_any_element(),
     }
 }

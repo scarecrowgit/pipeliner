@@ -8,7 +8,11 @@ use super::PipelinesScreen;
 use crate::screens::prelude::*;
 
 impl PipelinesScreen {
-    pub(super) fn render_runs_tab(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn render_runs_tab(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let Some(d) = &self.detail else {
             return div().into_any_element();
         };
@@ -61,7 +65,8 @@ impl PipelinesScreen {
                         d.runs
                             .iter()
                             .enumerate()
-                            .map(|(ix, r)| self.run_row(ix, r, cx)),
+                            .map(|(ix, r)| self.run_row(ix, r, window, cx))
+                            .collect::<Vec<_>>(),
                     ),
             )
             .when(more > 0, |el| {
@@ -75,7 +80,13 @@ impl PipelinesScreen {
             .into_any_element()
     }
 
-    fn run_row(&self, ix: usize, r: &RunRow, cx: &mut Context<Self>) -> AnyElement {
+    fn run_row(
+        &self,
+        ix: usize,
+        r: &RunRow,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let run = &r.run;
         let expanded = self.expanded_run.as_deref() == Some(run.id.as_str());
         let run_id = run.id.clone();
@@ -300,6 +311,34 @@ impl PipelinesScreen {
                     .pr(theme::S4)
                     .pb(theme::S2)
                     .bg(theme::SURFACE_RAISED)
+                    .when_some(run.error.as_ref(), |el, err| {
+                        el.child(
+                            div().px(theme::S2).py(theme::S2).child(
+                                ui::selectable_text(
+                                    SharedString::from(format!("pl-run-err-{}", run.id)),
+                                    err,
+                                    window,
+                                    cx,
+                                )
+                                .text_label()
+                                .text_color(theme::DANGER),
+                            ),
+                        )
+                    })
+                    .when(!run.input.trim().is_empty(), |el| {
+                        el.child(
+                            div().px(theme::S2).py(theme::S1).child(
+                                ui::selectable(
+                                    SharedString::from(format!("pl-run-inp-{}", run.id)),
+                                    run.input.trim(),
+                                    window,
+                                    cx,
+                                )
+                                .text_label()
+                                .fg_secondary(),
+                            ),
+                        )
+                    })
                     .child(tasks)
                     .with_animation(
                         ElementId::NamedInteger("pl-run-expand".into(), ix as u64),

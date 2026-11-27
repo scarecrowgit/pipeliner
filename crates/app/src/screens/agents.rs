@@ -864,7 +864,7 @@ impl Render for AgentsScreen {
         if data.agents.is_empty() && self.editor.is_none() {
             return screen()
                 .child(PageHeader::new("Agents"))
-                .child(self.render_ai_band(cx))
+                .child(self.render_ai_band(window, cx))
                 .child(
                     body().child(
                         EmptyState::new(
@@ -951,19 +951,21 @@ impl Render for AgentsScreen {
             let used = data.used_in.get(&ed.base.id).cloned().unwrap_or_default();
             main = main
                 .flex()
-                .child(self.render_editor(ed, data, error, cx))
-                .when(show_aside, |m| m.child(self.render_aside(&stats, &used, cx)));
+                .child(self.render_editor(ed, data, error, window, cx))
+                .when(show_aside, |m| {
+                    m.child(self.render_aside(&stats, &used, cx))
+                });
         }
         screen()
             .child(header)
-            .child(self.render_ai_band(cx))
+            .child(self.render_ai_band(window, cx))
             .child(div().flex_1().min_h_0().flex().child(list).child(main))
     }
 }
 
 impl AgentsScreen {
     /// "Create an agent with AI": describe an agent, the workspace model drafts it.
-    fn render_ai_band(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_ai_band(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let draft_info = self
             .editor
             .as_ref()
@@ -1120,12 +1122,11 @@ impl AgentsScreen {
             )
             .when_some(self.ai_error.clone(), |d, err| {
                 d.child(
-                    div()
-                        .w_full()
-                        .min_w_0()
-                        .text_label()
-                        .text_color(theme::DANGER)
-                        .child(Clamped::new("agents-ai-err", err, 3)),
+                    div().w_full().min_w_0().child(
+                        ui::selectable_text("agents-ai-err", &err, window, cx)
+                            .text_label()
+                            .text_color(theme::DANGER),
+                    ),
                 )
             })
     }
@@ -1308,6 +1309,7 @@ impl AgentsScreen {
         ed: &Editor,
         data: &AgentsData,
         error: Option<String>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let role = ed.role.read(cx).value();
@@ -1434,7 +1436,11 @@ impl AgentsScreen {
                 ))
             })
             .when_some(error, |d, e| {
-                d.child(div().text_label().text_color(theme::DANGER).child(e))
+                d.child(
+                    ui::selectable_text("agents-save-err", &e, window, cx)
+                        .text_label()
+                        .text_color(theme::DANGER),
+                )
             })
             .child(divider())
             .child(

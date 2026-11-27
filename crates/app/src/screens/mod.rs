@@ -120,7 +120,7 @@ pub mod prelude {
     pub use super::{body, load, screen};
     pub(crate) use crate::state::{self, AppEvent, AppState, Route, ToastKind};
     pub(crate) use crate::theme::{self, TextStyles as _};
-    pub(crate) use crate::ui::{self, *};
+    pub(crate) use crate::ui::{self, selectable, *};
 }
 
 /// Creates the view for a screen kind. Called by the shell once per kind.

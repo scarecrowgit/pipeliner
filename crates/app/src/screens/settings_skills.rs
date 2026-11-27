@@ -17,7 +17,7 @@ use harness_core::skills::{
     self, classify, parse_github, Clash, Provenance, Skill, SourceKind, StagedSet, StagedSkill,
 };
 
-use super::{block_plain, hint, SettingsScreen};
+use super::{block_plain, doc_hint, SettingsScreen};
 use crate::screens::prelude::*;
 use crate::ui::input::{self, InputEvent};
 
@@ -91,8 +91,10 @@ enum Done {
 impl SkillsUi {
     pub(super) fn new(window: &mut Window, cx: &mut Context<SettingsScreen>) -> SkillsUi {
         let input = input::text_input_with("", "", window, cx);
-        let sub = cx.subscribe_in(&input, window, |this, input, ev: &InputEvent, window, cx| {
-            match ev {
+        let sub = cx.subscribe_in(
+            &input,
+            window,
+            |this, input, ev: &InputEvent, window, cx| match ev {
                 InputEvent::Change => {
                     let text = input.read(cx).value().trim().to_string();
                     if this.sk.confirm.as_deref() != Some(text.as_str()) {
@@ -103,8 +105,8 @@ impl SkillsUi {
                 }
                 InputEvent::PressEnter { .. } => this.skills_go(window, cx),
                 _ => {}
-            }
-        });
+            },
+        );
         SkillsUi {
             input,
             busy: None,
@@ -156,7 +158,10 @@ fn installs(set: &StagedSet, picks: &SetPicks) -> Vec<(String, Clash)> {
     set.skills
         .iter()
         .filter_map(|s| {
-            let p = picks.get(&s.name).copied().unwrap_or_else(|| default_pick(s));
+            let p = picks
+                .get(&s.name)
+                .copied()
+                .unwrap_or_else(|| default_pick(s));
             if !is_picked(s, &p) {
                 return None;
             }
@@ -211,7 +216,12 @@ fn usage_label(users: &[(String, bool)]) -> Option<(String, &'static str)> {
 
 /// Icon and text for where an installed skill came from.
 fn source_line(skill: &Skill, prov: Option<&Provenance>) -> (AppIcon, String) {
-    let date = |p: &Provenance| p.installed_at.with_timezone(&Local).format("%b %-d").to_string();
+    let date = |p: &Provenance| {
+        p.installed_at
+            .with_timezone(&Local)
+            .format("%b %-d")
+            .to_string()
+    };
     match prov {
         Some(p) if p.actor.is_some() => {
             let mut s = p.actor.clone().unwrap_or_default();
@@ -281,7 +291,8 @@ impl SettingsScreen {
                 let sk = &mut this.sk;
                 sk.rows = rows;
                 sk.staged = staged;
-                sk.picks.retain(|id, _| sk.staged.iter().any(|s| &s.id == id));
+                sk.picks
+                    .retain(|id, _| sk.staged.iter().any(|s| &s.id == id));
                 for set in &sk.staged {
                     let e = sk.picks.entry(set.id.clone()).or_default();
                     e.retain(|n, _| set.skills.iter().any(|s| &s.name == n));
@@ -289,7 +300,8 @@ impl SettingsScreen {
                         e.entry(s.name.clone()).or_insert_with(|| default_pick(s));
                     }
                 }
-                sk.working.retain(|id| sk.staged.iter().any(|s| &s.id == id));
+                sk.working
+                    .retain(|id| sk.staged.iter().any(|s| &s.id == id));
                 cx.notify();
             });
         }));
@@ -445,9 +457,9 @@ impl SettingsScreen {
         let engine = state::engine(cx);
         let job = {
             let id = id.clone();
-            cx.background_spawn(async move {
-                engine.discard_staged(&id).map_err(|e| format!("{e:#}"))
-            })
+            cx.background_spawn(
+                async move { engine.discard_staged(&id).map_err(|e| format!("{e:#}")) },
+            )
         };
         cx.spawn(async move |this, cx| {
             let r = job.await;
@@ -527,7 +539,7 @@ fn mono_box(text: impl Into<SharedString>) -> Div {
 }
 
 impl SettingsScreen {
-    pub(super) fn render_skills(&self, cx: &mut Context<Self>) -> Div {
+    pub(super) fn render_skills(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let sk = &self.sk;
         let header = div()
             .flex()
@@ -555,8 +567,8 @@ impl SettingsScreen {
                     .fg_muted()
                     .ellipsis()
                     .child(
-                        "folders with a SKILL.md · agents get them always or on demand (load_skill)",
-                    ),
+                    "folders with a SKILL.md · agents get them always or on demand (load_skill)",
+                ),
             )
             .child(
                 div()
@@ -579,25 +591,26 @@ impl SettingsScreen {
             .border_color(theme::LINE_STRONG)
             .bg(theme::BG_SIDEBAR)
             .overflow_hidden()
-            .child(self.skills_get_step(cx))
-            .child(self.skills_review_step(cx));
+            .child(self.skills_get_step(window, cx))
+            .child(self.skills_review_step(window, cx));
 
         card()
             .gap(theme::S3)
             .child(header)
             .child(skbox)
-            .child(self.skills_installed(cx))
+            .child(self.skills_installed(window, cx))
     }
 
     // ---- step 1 ----------------------------------------------------------------
 
-    fn skills_get_step(&self, cx: &mut Context<Self>) -> Div {
+    fn skills_get_step(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let sk = &self.sk;
         let text = sk.input.read(cx).value().trim().to_string();
         let (kind, kind_label) = classify(&text);
         let empty = text.is_empty();
         let busy = sk.busy;
-        let confirming = kind == SourceKind::Command && sk.confirm.as_deref() == Some(text.as_str());
+        let confirming =
+            kind == SourceKind::Command && sk.confirm.as_deref() == Some(text.as_str());
 
         let button_label = match busy {
             Some(b) => b.label(),
@@ -637,10 +650,16 @@ impl SettingsScreen {
                 )
                 .child(div().w(px(72.)).flex_none().fg().child(name))
                 .child(div().flex_1().min_w_0().fg_muted().child(body))
-                .child(div().flex_none().min_w(px(60.)).flex().justify_end().when(
-                    !empty && kind == k,
-                    |d| d.child(Badge::new("detected").accent()),
-                ))
+                .child(
+                    div()
+                        .flex_none()
+                        .min_w(px(60.))
+                        .flex()
+                        .justify_end()
+                        .when(!empty && kind == k, |d| {
+                            d.child(Badge::new("detected").accent())
+                        }),
+                )
                 .id(id)
         };
 
@@ -666,12 +685,12 @@ impl SettingsScreen {
                     .flex()
                     .flex_col()
                     .gap(px(6.))
-                    .child(
-                        div()
-                            .text_label()
-                            .fg_muted()
-                            .child("Paste a link or an install command, or say what you need in words"),
-                    )
+                    .child(doc_hint(
+                        "sk-get-doc",
+                        "Paste a link or an install command, or say what you need in words",
+                        window,
+                        cx,
+                    ))
                     .child(
                         div()
                             .flex()
@@ -690,29 +709,28 @@ impl SettingsScreen {
                     )
                     .when(confirming && busy.is_none(), |d| {
                         d.child(
-                            div()
-                                .w_full()
-                                .min_w_0()
-                                .text_label()
-                                .text_color(theme::WARNING)
-                                .child(Clamped::new(
+                            div().w_full().min_w_0().child(
+                                ui::selectable(
                                     "sk-confirm",
-                                    format!(
+                                    &format!(
                                         "This runs the command in an empty temp folder: {}. Click Confirm run to go ahead, or edit the text to cancel.",
                                         harness_engine::skill_install::effective_command(&text)
                                     ),
-                                    3,
-                                )),
+                                    window,
+                                    cx,
+                                )
+                                .text_label()
+                                .text_color(theme::WARNING),
+                            ),
                         )
                     })
                     .when_some(sk.error.clone(), |d, e| {
                         d.child(
-                            div()
-                                .w_full()
-                                .min_w_0()
-                                .text_label()
-                                .text_color(theme::DANGER)
-                                .child(Clamped::new("sk-error", e, 4)),
+                            div().w_full().min_w_0().child(
+                                ui::selectable_text("sk-error", &e, window, cx)
+                                    .text_label()
+                                    .text_color(theme::DANGER),
+                            ),
                         )
                     }),
             )
@@ -766,7 +784,7 @@ impl SettingsScreen {
 
     // ---- step 2 ----------------------------------------------------------------
 
-    fn skills_review_step(&self, cx: &mut Context<Self>) -> Div {
+    fn skills_review_step(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let sk = &self.sk;
         let into = skills::display_path(&skills::install_dir(&self.saved));
         let n = sk.staged.len();
@@ -788,12 +806,21 @@ impl SettingsScreen {
                     .child(mono_box(into).max_w(px(300.))),
             )
             .when(n == 0, |d| {
-                d.child(hint("Nothing waiting. Fetched skills show up here for review."))
+                d.child(doc_hint(
+                    "sk-nothing-doc",
+                    "Nothing waiting. Fetched skills show up here for review.",
+                    window,
+                    cx,
+                ))
             })
-            .children(sk.staged.iter().map(|set| self.staged_card(set, cx)))
+            .children(
+                sk.staged
+                    .iter()
+                    .map(|set| self.staged_card(set, window, cx)),
+            )
     }
 
-    fn staged_card(&self, set: &StagedSet, cx: &mut Context<Self>) -> Div {
+    fn staged_card(&self, set: &StagedSet, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let empty = SetPicks::new();
         let picks = self.sk.picks.get(&set.id).unwrap_or(&empty);
         let n_picked = installs(set, picks).len();
@@ -826,21 +853,29 @@ impl SettingsScreen {
                     .child(icon_sized(kind_icon(set.kind), theme::ICON_SM)),
             )
             .child(
-                div()
-                    .min_w_0()
-                    .max_w(px(260.))
-                    .text_mono()
+                div().min_w_0().max_w(px(260.)).child(
+                    ui::selectable_text(
+                        SharedString::from(format!("skf-lbl-{}", set.id)),
+                        &set.label,
+                        window,
+                        cx,
+                    )
                     .fg()
-                    .ellipsis()
-                    .child(set.label.clone()),
+                    .w_auto()
+                    .min_w_0(),
+                ),
             )
             .when_some(set.commit.clone(), |d, c| {
                 d.child(
-                    div()
-                        .flex_none()
-                        .text_mono()
-                        .fg_muted()
-                        .child(format!("@ {c}")),
+                    ui::selectable_text(
+                        SharedString::from(format!("skf-sha-{}", set.id)),
+                        &format!("@ {c}"),
+                        window,
+                        cx,
+                    )
+                    .fg_muted()
+                    .w_auto()
+                    .flex_none(),
                 )
             })
             .child(
@@ -853,15 +888,21 @@ impl SettingsScreen {
                     .child(info),
             )
             .child(
-                Button::new(SharedString::from(format!("skf-view-{}", set.id)), "View files")
-                    .ghost()
-                    .small()
-                    .on_click(cx.listener(move |_, _, _, cx| cx.open_with_system(&src_dir))),
+                Button::new(
+                    SharedString::from(format!("skf-view-{}", set.id)),
+                    "View files",
+                )
+                .ghost()
+                .small()
+                .on_click(cx.listener(move |_, _, _, cx| cx.open_with_system(&src_dir))),
             );
 
         let mut rows = Vec::new();
         for (ix, s) in set.skills.iter().enumerate() {
-            let pick = picks.get(&s.name).copied().unwrap_or_else(|| default_pick(s));
+            let pick = picks
+                .get(&s.name)
+                .copied()
+                .unwrap_or_else(|| default_pick(s));
             let checked = is_picked(s, &pick);
             let (set_id, name) = (set.id.clone(), s.name.clone());
             let check = Checkbox::new(SharedString::from(format!("skf-{}-{}", set.id, s.name)))
@@ -883,22 +924,32 @@ impl SettingsScreen {
             match &s.clash {
                 Some(clash) => {
                     body = body
-                        .child(div().fg_muted().child(Clamped::new(
-                            SharedString::from(format!("skf-hint-{}-{}", set.id, s.name)),
-                            format!(
-                                "You already have {} in {clash}; that one keeps winning unless you replace it.",
-                                s.name
-                            ),
-                            3,
-                        )))
+                        .child(
+                            ui::selectable(
+                                SharedString::from(format!("skf-hint-{}-{}", set.id, s.name)),
+                                &format!(
+                                    "You already have {} in {clash}; that one keeps winning unless you replace it.",
+                                    s.name
+                                ),
+                                window,
+                                cx,
+                            )
+                            .text_label()
+                            .fg_muted(),
+                        )
                         .child(div().flex().child(self.clash_choice(set, s, pick.how, &suffix, cx)));
                 }
                 None => {
-                    body = body.child(div().fg_muted().child(Clamped::new(
-                        SharedString::from(format!("skf-desc-{}-{}", set.id, s.name)),
-                        s.description.clone(),
-                        3,
-                    )));
+                    body = body.child(
+                        ui::selectable(
+                            SharedString::from(format!("skf-desc-{}-{}", set.id, s.name)),
+                            &s.description,
+                            window,
+                            cx,
+                        )
+                        .text_label()
+                        .fg_muted(),
+                    );
                     right = right.child(if s.scripts > 0 {
                         Badge::new(format!("has scripts · {}", s.scripts)).warning()
                     } else {
@@ -939,8 +990,11 @@ impl SettingsScreen {
             .border_t_1()
             .border_color(theme::LINE_SUBTLE)
             .child(
-                div().flex_1().min_w_0().child(hint(
+                div().flex_1().min_w_0().child(doc_hint(
+                    SharedString::from(format!("skf-foot-{}", set.id)),
                     "Scripts inside a skill run only through an agent’s shell tool, like any other command. Installing doesn’t run anything.",
+                    window,
+                    cx,
                 )),
             )
             .child(
@@ -1020,7 +1074,9 @@ impl SettingsScreen {
                     .rounded(theme::RADIUS_SM)
                     .text_size(px(12.))
                     .cursor_pointer()
-                    .when(active, |d| d.bg(theme::SURFACE_HOVER).text_color(theme::TEXT))
+                    .when(active, |d| {
+                        d.bg(theme::SURFACE_HOVER).text_color(theme::TEXT)
+                    })
                     .when(!active, |d| {
                         d.text_color(theme::TEXT_MUTED)
                             .hover(|s| s.text_color(theme::TEXT))
@@ -1034,122 +1090,155 @@ impl SettingsScreen {
 
     // ---- installed ---------------------------------------------------------------
 
-    fn skills_installed(&self, cx: &mut Context<Self>) -> Div {
+    fn skills_installed(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let sk = &self.sk;
-        let dir_rows = self.form.skill_dirs.iter().map(|(uid, e)| {
-            let uid = *uid;
-            div()
-                .flex()
-                .items_center()
-                .gap(theme::S2)
-                .mb(theme::S1)
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .child(block_plain(input::field_sm(e), None)),
-                )
-                .child(
-                    IconButton::new(("dir-del", uid), AppIcon::X)
-                        .small()
-                        .tooltip("Remove folder")
-                        .on_click(
-                            cx.listener(move |this, _, _, cx| this.remove_skill_dir(uid, cx)),
-                        ),
-                )
-        });
-
-        let rows = sk.rows.iter().enumerate().map(|(ix, r)| {
-            let (icon, source) = source_line(&r.skill, r.prov.as_ref());
-            let dir = r.skill.path.parent().map(|p| p.to_path_buf());
-            let usage = match usage_label(&r.users) {
-                Some((who, when)) => div()
+        let dir_rows = self
+            .form
+            .skill_dirs
+            .iter()
+            .map(|(uid, e)| {
+                let uid = *uid;
+                div()
                     .flex()
-                    .min_w_0()
-                    .gap(px(4.))
+                    .items_center()
+                    .gap(theme::S2)
+                    .mb(theme::S1)
                     .child(
                         div()
+                            .flex_1()
                             .min_w_0()
-                            .text_color(theme::TEXT_SECONDARY)
-                            .ellipsis()
-                            .child(who),
+                            .child(block_plain(input::field_sm(e), None)),
                     )
-                    .child(div().flex_none().child(format!("· {when}")))
-                    .into_any_element(),
-                None => div()
-                    .text_color(theme::TEXT_DISABLED)
-                    .child("no agent yet")
-                    .into_any_element(),
-            };
-            div()
-                .id(("sk-inst", ix))
-                .flex()
-                .items_center()
-                .gap(px(12.))
-                .py(theme::S2)
-                .border_t_1()
-                .border_color(theme::LINE_SUBTLE)
-                .text_label()
-                .hover(|s| s.bg(theme::SURFACE_RAISED))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
+                    .child(
+                        IconButton::new(("dir-del", uid), AppIcon::X)
+                            .small()
+                            .tooltip("Remove folder")
+                            .on_click(
+                                cx.listener(move |this, _, _, cx| this.remove_skill_dir(uid, cx)),
+                            ),
+                    )
+            })
+            .collect::<Vec<_>>();
+
+        let rows = sk
+            .rows
+            .iter()
+            .enumerate()
+            .map(|(ix, r)| {
+                let (icon, source) = source_line(&r.skill, r.prov.as_ref());
+                let dir = r.skill.path.parent().map(|p| p.to_path_buf());
+                let usage = match usage_label(&r.users) {
+                    Some((who, when)) => div()
                         .flex()
-                        .flex_col()
+                        .min_w_0()
+                        .gap(px(4.))
                         .child(
                             div()
-                                .flex()
-                                .items_center()
-                                .gap(theme::S2)
                                 .min_w_0()
-                                .child(
-                                    div()
-                                        .flex_none()
-                                        .text_mono()
+                                .text_color(theme::TEXT_SECONDARY)
+                                .ellipsis()
+                                .child(who),
+                        )
+                        .child(div().flex_none().child(format!("· {when}")))
+                        .into_any_element(),
+                    None => div()
+                        .text_color(theme::TEXT_DISABLED)
+                        .child("no agent yet")
+                        .into_any_element(),
+                };
+                div()
+                    .id(("sk-inst", ix))
+                    .flex()
+                    .items_center()
+                    .gap(px(12.))
+                    .py(theme::S2)
+                    .border_t_1()
+                    .border_color(theme::LINE_SUBTLE)
+                    .text_label()
+                    .hover(|s| s.bg(theme::SURFACE_RAISED))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .flex()
+                            .flex_col()
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap(theme::S2)
+                                    .min_w_0()
+                                    .child(
+                                        ui::selectable_text(
+                                            ("sk-name", ix),
+                                            &r.skill.name,
+                                            window,
+                                            cx,
+                                        )
                                         .text_size(px(12.))
                                         .line_height(px(18.))
                                         .fg()
-                                        .child(r.skill.name.clone()),
+                                        .w_auto()
+                                        .flex_none(),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .flex_1()
+                                            .min_w_0()
+                                            .items_center()
+                                            .gap(px(4.))
+                                            .fg_muted()
+                                            .child(
+                                                div().flex_none().child(icon_sized(icon, px(12.))),
+                                            )
+                                            .child(
+                                                ui::selectable_text(
+                                                    ("sk-src", ix),
+                                                    &source,
+                                                    window,
+                                                    cx,
+                                                )
+                                                .text_label()
+                                                .fg_muted()
+                                                .flex_1()
+                                                .min_w_0(),
+                                            ),
+                                    ),
+                            )
+                            .when(!r.skill.description.trim().is_empty(), |d| {
+                                d.child(
+                                    ui::selectable(
+                                        ("sk-desc", ix),
+                                        &r.skill.description,
+                                        window,
+                                        cx,
+                                    )
+                                    .text_label()
+                                    .fg_secondary(),
                                 )
-                                .child(
-                                    div()
-                                        .flex()
-                                        .flex_1()
-                                        .min_w_0()
-                                        .items_center()
-                                        .gap(px(4.))
-                                        .fg_muted()
-                                        .child(div().flex_none().child(icon_sized(icon, px(12.))))
-                                        .child(div().flex_1().min_w_0().ellipsis().child(source)),
-                                ),
-                        )
-                        .child(
-                            div()
-                                .min_w_0()
-                                .ellipsis()
-                                .child(r.skill.description.clone()),
-                        ),
-                )
-                .child(
-                    div()
-                        .flex_none()
-                        .max_w(px(220.))
-                        .min_w_0()
-                        .fg_muted()
-                        .child(usage),
-                )
-                .child(
-                    Button::new(("sk-open", ix), "Open")
-                        .ghost()
-                        .small()
-                        .on_click(cx.listener(move |_, _, _, cx| {
-                            if let Some(d) = dir.clone() {
-                                cx.open_with_system(&d);
-                            }
-                        })),
-                )
-        });
+                            }),
+                    )
+                    .child(
+                        div()
+                            .flex_none()
+                            .max_w(px(220.))
+                            .min_w_0()
+                            .fg_muted()
+                            .child(usage),
+                    )
+                    .child(
+                        Button::new(("sk-open", ix), "Open")
+                            .ghost()
+                            .small()
+                            .on_click(cx.listener(move |_, _, _, cx| {
+                                if let Some(d) = dir.clone() {
+                                    cx.open_with_system(&d);
+                                }
+                            })),
+                    )
+            })
+            .collect::<Vec<_>>();
 
         let dirs: Vec<String> = if self.saved.skill_dirs.is_empty() {
             vec![skills::display_path(&skills::install_dir(&self.saved))]
@@ -1188,7 +1277,12 @@ impl SettingsScreen {
             )
             .children(dir_rows)
             .when(sk.rows.is_empty(), |d| {
-                d.child(hint("No skills found in the saved folders."))
+                d.child(doc_hint(
+                    "sk-none-doc",
+                    "No skills found in the saved folders.",
+                    window,
+                    cx,
+                ))
             })
             .children(rows)
             .child(
@@ -1196,11 +1290,14 @@ impl SettingsScreen {
                     .pt(theme::S2)
                     .border_t_1()
                     .border_color(theme::LINE_SUBTLE)
-                    .text_label()
-                    .fg_muted()
-                    .child(format!(
-                        "Folders: {} (installs go into the first). Pick which agent gets which skill in Pipeline editor › node.",
-                        folders.display()
+                    .child(doc_hint(
+                        "sk-folders-doc",
+                        &format!(
+                            "Folders: {} (installs go into the first). Pick which agent gets which skill in Pipeline editor › node.",
+                            folders.display()
+                        ),
+                        window,
+                        cx,
                     )),
             )
     }
@@ -1270,7 +1367,10 @@ mod tests {
         );
         assert_eq!(
             installs(&s, &picks),
-            vec![("brand-voice".into(), Clash::Rename("brand-voice-acme".into()))]
+            vec![(
+                "brand-voice".into(),
+                Clash::Rename("brand-voice-acme".into())
+            )]
         );
         picks.get_mut("brand-voice").unwrap().how = How::Replace;
         assert_eq!(
@@ -1283,10 +1383,25 @@ mod tests {
 
     #[test]
     fn unchecked_skill_is_left_out() {
-        let s = set("npx skills add x/y", vec![skill("a", None), skill("b", None)]);
+        let s = set(
+            "npx skills add x/y",
+            vec![skill("a", None), skill("b", None)],
+        );
         let mut picks = SetPicks::new();
-        picks.insert("a".into(), Pick { on: false, how: How::Skip });
-        picks.insert("b".into(), Pick { on: true, how: How::Skip });
+        picks.insert(
+            "a".into(),
+            Pick {
+                on: false,
+                how: How::Skip,
+            },
+        );
+        picks.insert(
+            "b".into(),
+            Pick {
+                on: true,
+                how: How::Skip,
+            },
+        );
         let got = installs(&s, &picks);
         assert_eq!(got.len(), 1);
         assert_eq!(got[0].0, "b");
@@ -1315,7 +1430,11 @@ mod tests {
             Some(("Fixer".into(), "always"))
         );
         assert_eq!(
-            usage_label(&[("A".into(), false), ("B".into(), false), ("C".into(), false)]),
+            usage_label(&[
+                ("A".into(), false),
+                ("B".into(), false),
+                ("C".into(), false)
+            ]),
             Some(("3 agents".into(), "on demand"))
         );
         assert_eq!(

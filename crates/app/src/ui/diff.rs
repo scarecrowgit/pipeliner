@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    div, px, App, Hsla, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled as _,
-    Window,
+    div, px, AnyElement, App, ElementId, Hsla, IntoElement, ParentElement as _, RenderOnce,
+    SharedString, Styled as _, Window,
 };
 
 use super::{icon_sized, AppIcon};
@@ -257,19 +257,33 @@ fn parse_hunk(h: &str) -> (u32, u32, u32, u32) {
 /// Very long diffs are cut at `max_lines` with a note.
 #[derive(IntoElement)]
 pub struct DiffView {
+    id: ElementId,
     diff: Arc<ParsedDiff>,
     max_lines: usize,
+    header_right: Option<AnyElement>,
 }
 
 impl DiffView {
     pub fn new(diff: Arc<ParsedDiff>) -> Self {
         DiffView {
+            id: "diff".into(),
             diff,
             max_lines: 4000,
+            header_right: None,
         }
+    }
+    /// Unique id when several diffs are on screen (file headers are selectable text).
+    pub fn id(mut self, id: impl Into<ElementId>) -> Self {
+        self.id = id.into();
+        self
     }
     pub fn max_lines(mut self, n: usize) -> Self {
         self.max_lines = n;
+        self
+    }
+    /// Trailing control inside the first file header (e.g. a per-file "Viewed" checkbox).
+    pub fn header_right(mut self, el: impl IntoElement) -> Self {
+        self.header_right = Some(el.into_any_element());
         self
     }
 }
@@ -285,23 +299,36 @@ fn line_no(n: Option<u32>) -> gpui::Div {
 }
 
 impl RenderOnce for DiffView {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let mut budget = self.max_lines;
         let total: usize = self.diff.files.iter().map(|f| f.lines.len()).sum();
+        let mut header_right = self.header_right;
         let mut out = div().flex().flex_col().w_full().text_mono();
         for (fi, f) in self.diff.files.iter().enumerate() {
+            let right = if fi == 0 { header_right.take() } else { None };
             let header = div()
                 .flex()
                 .items_center()
                 .gap(theme::S2)
-                .h(px(40.))
+                .min_h(px(40.))
+                .py(theme::S2)
                 .px(theme::S4)
                 .bg(theme::SURFACE)
                 .when(fi > 0, |d| d.border_t_1().border_color(theme::LINE))
                 .border_b_1()
                 .border_color(theme::LINE)
                 .child(icon_sized(AppIcon::File, theme::ICON_SM).text_color(theme::TEXT_MUTED))
-                .child(div().fg().ellipsis().child(f.path.clone()))
+                .child(
+                    crate::ui::selectable_text(
+                        SharedString::from(format!("{}-file-{fi}", self.id)),
+                        &f.path,
+                        window,
+                        cx,
+                    )
+                    .fg()
+                    .flex_1()
+                    .min_w_0(),
+                )
                 .child(
                     div()
                         .font_family(theme::sans())
@@ -318,10 +345,16 @@ impl RenderOnce for DiffView {
                     div()
                         .text_color(theme::DIFF_DEL_TEXT)
                         .child(format!("-{}", f.removed)),
-                );
+                )
+                .when_some(right, |d, el| {
+                    d.child(div().pl(theme::S2).font_family(theme::sans()).child(el))
+                });
             out = out.child(header);
             let take = f.lines.len().min(budget);
             budget -= take;
+            // Numbered rows stay plain divs: there can be 4,000 of them (a TextView entity
+            // each would be heavy), and a drag selection would pick up the gutter numbers
+            // and +/- signs.
             out = out.children(f.lines[..take].iter().map(|l| {
                 let (bg, fg, sign): (Hsla, Hsla, &str) = match l.kind {
                     DiffLineKind::Add => (theme::DIFF_ADD_BG, theme::DIFF_ADD_TEXT, "+"),
