@@ -26,12 +26,11 @@ impl ChatScreen {
             .child(icon_sized(AppIcon::ChevronRight, theme::ICON_SM).text_color(theme::TEXT_MUTED));
 
         let Some(d) = &self.detail else {
-            let title =
-                if self.rows.as_ref().is_some_and(|r| r.is_empty()) || self.selected.is_none() {
-                    "New chat"
-                } else {
-                    ""
-                };
+            let title = if self.selected.is_none() {
+                "New chat"
+            } else {
+                ""
+            };
             return bar
                 .child(div().text_heading().fg().child(title))
                 .child(div().flex_1())
@@ -89,7 +88,6 @@ impl ChatScreen {
 
         let bar = bar
             .child(title_el)
-            .child(Badge::new(chat.mode.label()).accent())
             .children(status)
             .child(div().flex_1())
             .child(

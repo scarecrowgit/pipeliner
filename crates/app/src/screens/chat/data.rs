@@ -5,80 +5,17 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use chrono::{DateTime, Utc};
 use harness_core::{
-    AgentDef, Card, Chat, ChatMode, Config, Decision, DecisionKind, Id, Message, NodeKind,
-    Pipeline, Role, Run, Status, Store, Task,
+    AgentDef, Card, Chat, Config, Decision, DecisionKind, Id, Message, NodeKind, Pipeline, Role,
+    Run, Status, Store, Task,
 };
 
-/// One row of the chat list.
-#[derive(Clone)]
-pub struct ChatRow {
-    pub chat: Chat,
-    /// Status of the chat's own task (None before the first message).
-    pub status: Option<Status>,
-    /// When the task entered its current state (for "waiting 6m").
-    pub since: Option<DateTime<Utc>>,
-    pub cost: f64,
-    /// Agent name, pipeline name or short model.
-    pub detail: String,
-    /// Latest run started from this chat: number and status.
-    pub run: Option<(u64, Status)>,
-}
-
-impl ChatRow {
-    /// The status that drives the row's dot: an active run wins over an idle chat task.
-    pub fn live_status(&self) -> Option<Status> {
-        match (self.status, self.run) {
-            (Some(s), _) if s.is_active() => Some(s),
-            (_, Some((_, r))) if r.is_active() => Some(r),
-            _ => None,
-        }
-    }
-}
-
-/// All chats with what the list shows about each.
-pub fn chat_rows(store: &Store) -> Vec<ChatRow> {
-    let chats = store.chats();
-    let agents: HashMap<Id, String> = store.agents().into_iter().map(|a| (a.id, a.name)).collect();
-    let pipelines: HashMap<Id, String> = store
-        .pipelines()
+/// Every chat's own task: a task change outside these (while the open chat works) is a
+/// new sub-task.
+pub fn chat_task_ids(store: &Store) -> HashSet<Id> {
+    store
+        .chats()
         .into_iter()
-        .map(|p| (p.id, p.name))
-        .collect();
-    let mut latest_run: HashMap<Id, (u64, Status)> = HashMap::new();
-    for r in store.runs() {
-        if let Some(c) = r.chat_id {
-            let e = latest_run.entry(c).or_insert((r.number, r.status));
-            if r.number >= e.0 {
-                *e = (r.number, r.status);
-            }
-        }
-    }
-    chats
-        .into_iter()
-        .map(|chat| {
-            let task = chat.task_id.as_deref().and_then(|t| store.task(t));
-            let detail = match chat.mode {
-                ChatMode::Agent => chat
-                    .agent_id
-                    .as_ref()
-                    .and_then(|a| agents.get(a).cloned())
-                    .unwrap_or_default(),
-                ChatMode::Pipeline => chat
-                    .pipeline_id
-                    .as_ref()
-                    .and_then(|p| pipelines.get(p).cloned())
-                    .unwrap_or_default(),
-                _ => short_model(&chat.model),
-            };
-            ChatRow {
-                status: task.as_ref().map(|t| t.status),
-                since: task.as_ref().and_then(|t| t.started_at),
-                cost: task.as_ref().map(|t| t.cost_usd).unwrap_or(0.0),
-                run: latest_run.get(&chat.id).copied(),
-                detail,
-                chat,
-            }
-        })
+        .filter_map(|c| c.task_id)
         .collect()
 }
 

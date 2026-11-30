@@ -7,25 +7,23 @@
 //! changes, the open chat's detail (task, sub-tasks, runs, decisions) on task/run changes,
 //! and single messages on `Change::Message` of the open thread.
 
+mod commands;
 mod composer;
 mod data;
 mod header;
-mod list;
 mod messages;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Once;
 
 use chrono::{DateTime, Utc};
-use gpui::{Focusable as _, KeyBinding, ScrollHandle};
+use gpui::{KeyBinding, ScrollHandle};
 use gpui_component::input::InputState;
-use gpui_component::select::SelectState;
 use harness_core::{AgentDef, Attachment, Chat, ChatMode, Message};
 
 use super::prelude::*;
-use data::{ChatRow, Detail, Pickers, PlanState};
+use data::{Detail, Pickers, PlanState};
 use ui::input::InputEvent;
-use ui::select::{SelectEvent, SelectOption};
 
 /// Settings a chat (or the not-yet-created draft chat) runs with.
 #[derive(Clone, Debug, PartialEq, Default)]
@@ -70,7 +68,8 @@ const COLUMN_W: gpui::Pixels = gpui::px(880.);
 
 pub struct ChatScreen {
     // ---- data
-    rows: Option<Vec<ChatRow>>,
+    /// Every chat's own task id (None until loaded).
+    chat_tasks: Option<HashSet<Id>>,
     selected: Option<Id>,
     detail: Option<Detail>,
     messages: Vec<Message>,
@@ -101,10 +100,13 @@ pub struct ChatScreen {
     /// The next message goes as plan feedback (after "Send feedback").
     feedback: bool,
     suggest_ix: usize,
+    /// Esc hid the suggestions for the current text (shown again on the next edit).
+    suggest_dismissed: bool,
+    /// The target chip's menu is open.
+    menu_open: bool,
+    menu_scroll: ScrollHandle,
     /// Placeholder currently set on the composer.
     placeholder: SharedString,
-    /// Key of the settings last pushed into the selects / folder field.
-    synced: Option<String>,
     /// Text to put back into the composer (a send failed).
     restore: Option<String>,
     /// Images for the next message (a draft: kept when switching chats).
@@ -113,14 +115,9 @@ pub struct ChatScreen {
     adding: usize,
     // ---- widgets
     composer: Entity<InputState>,
-    search: Entity<InputState>,
     title_input: Entity<InputState>,
-    cwd_input: Entity<InputState>,
     name_input: Entity<InputState>,
     role_input: Entity<InputState>,
-    model_select: Entity<SelectState<ui::select::Options>>,
-    agent_select: Entity<SelectState<ui::select::Options>>,
-    pipeline_select: Entity<SelectState<ui::select::Options>>,
     // ---- loads
     list_load: Option<Task<()>>,
     detail_load: Option<Task<()>>,
@@ -148,53 +145,47 @@ impl ChatScreen {
                 KeyBinding::new("up", composer::SuggestUp, Some(CTX)),
                 KeyBinding::new("down", composer::SuggestDown, Some(CTX)),
                 KeyBinding::new("tab", composer::SuggestAccept, Some(CTX)),
+                KeyBinding::new("escape", composer::Dismiss, Some(CTX)),
                 KeyBinding::new("secondary-v", composer::PasteImage, Some(CTX)),
             ]);
         });
 
         let app = AppState::global(cx);
         let mut subs =
-            vec![
-                cx.subscribe_in(&app, window, |this, _, ev: &AppEvent, window, cx| match ev {
+            vec![cx.subscribe_in(
+                &app,
+                window,
+                |this, _, ev: &AppEvent, window, cx| match ev {
                     AppEvent::StoreChanged { changes, .. } => this.on_changes(changes, cx),
                     AppEvent::Navigated(Route::Chat { chat }) => {
-                        if let Some(id) = chat {
-                            this.select(Some(id.clone()), cx);
+                        match chat {
+                            Some(id) => this.select(Some(id.clone()), cx),
+                            // "New chat" (sidebar, header, palette): a draft until it's sent.
+                            None => this.start_draft(cx),
                         }
                         // Opening a chat means writing in it.
                         this.composer.update(cx, |s, cx| s.focus(window, cx));
                     }
                     _ => {}
-                }),
-            ];
+                },
+            )];
 
         let composer = ui::input::composer("Message…", window, cx);
-        let search = ui::input::text_input("Search chats", window, cx);
         let title_input = ui::input::text_input("Chat title", window, cx);
-        let cwd_input = ui::input::text_input("Working folder, e.g. ~/code/app", window, cx);
         let name_input = ui::input::text_input("Name", window, cx);
         let role_input = ui::input::text_area("Who the agent is and how it works", 4, window, cx);
-        let model_select = ui::select::select_state(vec![], None, true, window, cx);
-        let agent_select = ui::select::select_state(vec![], None, true, window, cx);
-        let pipeline_select = ui::select::select_state(vec![], None, true, window, cx);
 
         subs.push(
             cx.subscribe_in(&composer, window, |this, _, ev: &InputEvent, _, cx| {
                 match ev {
                     InputEvent::Change => {
                         this.suggest_ix = 0;
+                        this.suggest_dismissed = false;
                         cx.notify();
                     }
                     // The message box border shows focus.
                     InputEvent::Focus | InputEvent::Blur => cx.notify(),
                     _ => {}
-                }
-            }),
-        );
-        subs.push(
-            cx.subscribe_in(&search, window, |_, _, ev: &InputEvent, _, cx| {
-                if let InputEvent::Change = ev {
-                    cx.notify();
                 }
             }),
         );
@@ -206,63 +197,12 @@ impl ChatScreen {
             }),
         );
         subs.push(
-            cx.subscribe_in(&cwd_input, window, |this, input, ev: &InputEvent, _, cx| {
-                if matches!(ev, InputEvent::PressEnter { .. } | InputEvent::Blur) {
-                    let v = input.read(cx).value().trim().to_string();
-                    let cwd = (!v.is_empty()).then_some(v);
-                    if cwd != this.settings().cwd {
-                        this.change_settings(|s| s.cwd = cwd, cx);
-                    }
-                }
-            }),
-        );
-        subs.push(
             cx.subscribe_in(&name_input, window, |this, _, ev: &InputEvent, _, cx| {
                 if let InputEvent::PressEnter { .. } = ev {
                     this.submit_form(cx);
                 }
             }),
         );
-        subs.push(cx.subscribe_in(
-            &model_select,
-            window,
-            |this, _, ev: &SelectEvent<ui::select::Options>, _, cx| {
-                let SelectEvent::Confirm(Some(v)) = ev else {
-                    return;
-                };
-                if this.settings().model != *v {
-                    let v = v.clone();
-                    this.change_settings(|s| s.model = v, cx);
-                }
-            },
-        ));
-        subs.push(cx.subscribe_in(
-            &agent_select,
-            window,
-            |this, _, ev: &SelectEvent<ui::select::Options>, _, cx| {
-                let SelectEvent::Confirm(Some(v)) = ev else {
-                    return;
-                };
-                if this.settings().agent_id.as_ref() != Some(v) {
-                    let v = v.clone();
-                    this.change_settings(|s| s.agent_id = Some(v), cx);
-                }
-            },
-        ));
-        subs.push(cx.subscribe_in(
-            &pipeline_select,
-            window,
-            |this, _, ev: &SelectEvent<ui::select::Options>, _, cx| {
-                let SelectEvent::Confirm(Some(v)) = ev else {
-                    return;
-                };
-                if this.settings().pipeline_id.as_ref() != Some(v) {
-                    let v = v.clone();
-                    this.change_settings(|s| s.pipeline_id = Some(v), cx);
-                }
-            },
-        ));
-
         // "6m ago" labels tick while nothing else changes.
         let tick = cx.spawn(async move |this, cx| loop {
             cx.background_executor()
@@ -282,7 +222,7 @@ impl ChatScreen {
             ..Default::default()
         };
         let mut this = ChatScreen {
-            rows: None,
+            chat_tasks: None,
             selected: None,
             detail: None,
             messages: vec![],
@@ -304,20 +244,17 @@ impl ChatScreen {
             form: None,
             feedback: false,
             suggest_ix: 0,
+            suggest_dismissed: false,
+            menu_open: false,
+            menu_scroll: ScrollHandle::new(),
             placeholder: SharedString::default(),
-            synced: None,
             restore: None,
             attachments: vec![],
             adding: 0,
             composer,
-            search,
             title_input,
-            cwd_input,
             name_input,
             role_input,
-            model_select,
-            agent_select,
-            pipeline_select,
             list_load: None,
             detail_load: None,
             msg_load: None,
@@ -340,6 +277,13 @@ impl ChatScreen {
             let paths: Vec<_> = std::env::split_paths(&paths).collect();
             this.add_files(paths, cx);
         }
+        // PIPELINER_DRAFT_TEXT: start with this text in the message box (`/` shows the
+        // commands); PIPELINER_TARGET_MENU=1: with the target menu open. For screenshots.
+        if let Ok(text) = std::env::var("PIPELINER_DRAFT_TEXT") {
+            this.composer
+                .update(cx, |s, cx| s.set_value(text, window, cx));
+        }
+        this.menu_open = std::env::var_os("PIPELINER_TARGET_MENU").is_some();
         this
     }
 
@@ -350,19 +294,8 @@ impl ChatScreen {
     fn reload_list(&mut self, cx: &mut Context<Self>) {
         self.list_load = Some(load(
             cx,
-            |s| data::chat_rows(s),
-            |this, rows, cx| {
-                // With no chat in the route, open the most recent one (without touching the route).
-                if this.selected.is_none() {
-                    if let Some(first) = rows.first() {
-                        let id = first.chat.id.clone();
-                        this.rows = Some(rows);
-                        this.select(Some(id), cx);
-                        return;
-                    }
-                }
-                this.rows = Some(rows);
-            },
+            |s| data::chat_task_ids(s),
+            |this, ids, _| this.chat_tasks = Some(ids),
         ));
     }
 
@@ -506,7 +439,6 @@ impl ChatScreen {
             |this, (agents, pipelines), _| {
                 this.pickers.agents = agents;
                 this.pickers.pipelines = pipelines;
-                this.synced = None;
             },
         ));
     }
@@ -519,7 +451,6 @@ impl ChatScreen {
             let models = job.await;
             let _ = this.update(cx, |this, cx| {
                 this.pickers.models = models;
-                this.synced = None;
                 cx.notify();
             });
         }));
@@ -532,10 +463,10 @@ impl ChatScreen {
         let mut msg_ids: Vec<Id> = vec![];
         let open = self.selected.as_deref();
         let chat_tasks: HashSet<&str> = self
-            .rows
+            .chat_tasks
             .iter()
             .flatten()
-            .filter_map(|r| r.chat.task_id.as_deref())
+            .map(|t| t.as_str())
             .collect();
         let detail_tasks = self
             .detail
@@ -627,23 +558,12 @@ impl ChatScreen {
         self.editing_title = false;
         self.form = None;
         self.feedback = false;
-        self.synced = None;
         self.cwd_valid = None;
         self.opened_at = Utc::now();
         self.force_bottom = true;
         self.reload_detail(cx);
         self.reload_messages(cx);
         cx.notify();
-    }
-
-    fn open_chat(&mut self, id: Id, cx: &mut Context<Self>) {
-        state::replace_route(
-            Route::Chat {
-                chat: Some(id.clone()),
-            },
-            cx,
-        );
-        self.select(Some(id), cx);
     }
 
     /// Settings of the open chat, or of the draft when none is open.
@@ -661,57 +581,52 @@ impl ChatScreen {
             .map(|t| t.status)
     }
 
-    /// Changes the open chat's settings (saved through the store) or the draft's.
-    fn change_settings(&mut self, f: impl FnOnce(&mut Settings), cx: &mut Context<Self>) {
+    /// Applies `f` to the open chat (in memory) or the draft. Returns the changed chat,
+    /// for the caller to save.
+    fn set_local(&mut self, f: impl FnOnce(&mut Settings)) -> Option<Chat> {
         let mut s = self.settings();
         f(&mut s);
-        if let Some(cwd) = s.cwd.clone() {
-            let job = cx.background_spawn(async move { data::cwd_exists(&cwd) });
-            cx.spawn(async move |this, cx| {
-                let ok = job.await;
-                let _ = this.update(cx, |this, cx| {
-                    this.cwd_valid = Some(ok);
-                    cx.notify();
-                });
-            })
-            .detach();
-        } else {
-            self.cwd_valid = None;
-        }
         match &mut self.detail {
             Some(d) => {
                 s.apply(&mut d.chat);
-                let chat = d.chat.clone();
-                state::run_engine(cx, move |e| e.store().put_chat(&chat)).detach();
+                Some(d.chat.clone())
             }
-            None => self.draft = s,
+            None => {
+                self.draft = s;
+                None
+            }
         }
-        self.synced = None;
+    }
+
+    /// Checks the working folder in the background (the folder chip shows the result).
+    fn check_cwd(&mut self, cx: &mut Context<Self>) {
+        match self.settings().cwd.filter(|c| !c.is_empty()) {
+            Some(cwd) => {
+                let job = cx.background_spawn(async move { data::cwd_exists(&cwd) });
+                cx.spawn(async move |this, cx| {
+                    let ok = job.await;
+                    let _ = this.update(cx, |this, cx| {
+                        this.cwd_valid = Some(ok);
+                        cx.notify();
+                    });
+                })
+                .detach();
+            }
+            None => self.cwd_valid = None,
+        }
+    }
+
+    /// Changes the open chat's settings (saved through the store) or the draft's.
+    fn change_settings(&mut self, f: impl FnOnce(&mut Settings), cx: &mut Context<Self>) {
+        if let Some(chat) = self.set_local(f) {
+            state::run_engine(cx, move |e| e.store().put_chat(&chat)).detach();
+        }
+        self.check_cwd(cx);
         cx.notify();
     }
 
-    fn set_mode(&mut self, mode: ChatMode, cx: &mut Context<Self>) {
-        if self.settings().mode == mode {
-            return;
-        }
-        let pickers = self.pickers.clone();
-        self.change_settings(
-            |s| {
-                s.mode = mode;
-                // Pick something sensible so the chat is ready to send.
-                if mode == ChatMode::Agent && s.agent_id.is_none() {
-                    s.agent_id = pickers.agents.first().map(|a| a.id.clone());
-                }
-                if mode == ChatMode::Pipeline && s.pipeline_id.is_none() {
-                    s.pipeline_id = pickers.pipelines.first().map(|p| p.id.clone());
-                }
-            },
-            cx,
-        );
-    }
-
-    /// Pushes settings into the selects and the folder field when they changed.
-    /// Called from render (these widgets need the window).
+    /// Restores a failed send's text and keeps the placeholder in step with the settings.
+    /// Called from render (the input needs the window).
     fn sync_widgets(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(text) = self.restore.take() {
             self.composer.update(cx, |s, cx| {
@@ -725,59 +640,6 @@ impl ChatScreen {
             self.placeholder = placeholder.clone();
             self.composer
                 .update(cx, |s, cx| s.set_placeholder(placeholder, window, cx));
-        }
-        let s = self.settings();
-        let key = format!(
-            "{:?}|{}|{}|{}|{}",
-            self.selected,
-            self.pickers.models.len(),
-            self.pickers.agents.len(),
-            self.pickers.pipelines.len(),
-            serde_json::to_string(&(&s.model, &s.agent_id, &s.pipeline_id, &s.cwd))
-                .unwrap_or_default()
-        );
-        if self.synced.as_ref() == Some(&key) {
-            return;
-        }
-        self.synced = Some(key);
-        let mut models = self.pickers.models.clone();
-        if !s.model.is_empty() && !models.contains(&s.model) {
-            models.insert(0, s.model.clone());
-        }
-        let model_opts = model_options(&models);
-        ui::select::set_options(&self.model_select, model_opts, Some(&s.model), window, cx);
-        let agent_opts = self
-            .pickers
-            .agents
-            .iter()
-            .map(|a| SelectOption::new(a.id.clone(), a.name.clone()))
-            .collect();
-        ui::select::set_options(
-            &self.agent_select,
-            agent_opts,
-            s.agent_id.as_deref(),
-            window,
-            cx,
-        );
-        let pipe_opts = self
-            .pickers
-            .pipelines
-            .iter()
-            .map(|p| SelectOption::new(p.id.clone(), p.name.clone()))
-            .collect();
-        ui::select::set_options(
-            &self.pipeline_select,
-            pipe_opts,
-            s.pipeline_id.as_deref(),
-            window,
-            cx,
-        );
-        let cwd = s.cwd.unwrap_or_default();
-        if !self.cwd_input.focus_handle(cx).is_focused(window)
-            && self.cwd_input.read(cx).value().as_ref() != cwd
-        {
-            self.cwd_input
-                .update(cx, |i, cx| i.set_value(cwd, window, cx));
         }
     }
 
@@ -804,33 +666,26 @@ impl ChatScreen {
     // -----------------------------------------------------------------------
 
     /// "New chat": a chat in the currently chosen mode, with the current settings.
+    /// "New chat": routes to the draft (see `start_draft`).
     fn new_chat(&mut self, cx: &mut Context<Self>) {
-        let s = self.settings();
-        let task = state::run_engine(cx, move |e| {
-            let mut c = e.new_chat(s.mode)?;
-            if !s.model.is_empty() {
-                c.model = s.model.clone();
-            }
-            c.agent_id = s.agent_id;
-            c.pipeline_id = s.pipeline_id;
-            c.cwd = s.cwd;
-            e.store().put_chat(&c)?;
-            Ok(c.id)
-        });
-        cx.spawn(async move |this, cx| {
-            if let Some(id) = task.await {
-                let _ = this.update(cx, |this, cx| {
-                    state::navigate(
-                        Route::Chat {
-                            chat: Some(id.clone()),
-                        },
-                        cx,
-                    );
-                    this.select(Some(id), cx);
-                });
-            }
-        })
-        .detach();
+        state::navigate(Route::Chat { chat: None }, cx);
+        self.start_draft(cx);
+    }
+
+    /// Leaves the open chat for an empty draft with the same model, agent and folder. The
+    /// chat is created when its first message is sent.
+    fn start_draft(&mut self, cx: &mut Context<Self>) {
+        if self.selected.is_none() {
+            return;
+        }
+        let mut s = self.settings();
+        if s.mode == ChatMode::Pipeline {
+            s.mode = ChatMode::Direct;
+        }
+        self.draft = s;
+        self.select(None, cx);
+        self.check_cwd(cx);
+        cx.notify();
     }
 
     fn save_title(&mut self, cx: &mut Context<Self>) {
@@ -1002,26 +857,6 @@ impl ChatScreen {
     }
 }
 
-/// Model options: short labels, the full id where two models share one.
-fn model_options(models: &[String]) -> Vec<SelectOption> {
-    let shorts: Vec<String> = models.iter().map(|m| data::short_model(m)).collect();
-    models
-        .iter()
-        .zip(&shorts)
-        .map(|(m, s)| {
-            let dup = shorts.iter().filter(|x| *x == s).count() > 1;
-            SelectOption::new(
-                m.clone(),
-                if dup || s.is_empty() {
-                    m.clone()
-                } else {
-                    s.clone()
-                },
-            )
-        })
-        .collect()
-}
-
 /// Icon for a chat mode.
 fn mode_icon(mode: ChatMode) -> AppIcon {
     match mode {
@@ -1045,7 +880,7 @@ fn eid(prefix: &str, id: &str) -> ElementId {
 impl Render for ChatScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_widgets(window, cx);
-        let content = match &self.rows {
+        let content = match &self.chat_tasks {
             None => div()
                 .flex_1()
                 .min_h_0()
@@ -1055,7 +890,6 @@ impl Render for ChatScreen {
                 .flex_1()
                 .min_h_0()
                 .flex()
-                .child(self.render_list(cx))
                 .child(self.render_conversation(window, cx)),
         };
         screen()
