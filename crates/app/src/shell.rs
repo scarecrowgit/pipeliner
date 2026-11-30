@@ -21,7 +21,7 @@ use crate::screens;
 use crate::state::{self, AppEvent, AppState, Route, ScreenKind, Toast, ToastKind};
 use crate::theme::{self, TextStyles as _};
 use crate::ui::{
-    self, count_pill, dot_el, icon, icon_sized, kbd, ring_el, AppIcon, IconButton, ProgressBar,
+    self, count_pill, icon, icon_sized, kbd, AppIcon, Button, IconButton, ProgressBar, StatusDot,
 };
 
 actions!(
@@ -82,13 +82,15 @@ pub fn init(cx: &mut App) {
 // ---------------------------------------------------------------------------
 
 #[derive(Clone, Debug)]
-struct PipelineEntry {
+struct ChatEntry {
     id: Id,
-    name: SharedString,
-    color: u32,
-    deployed: bool,
-    waiting: usize,
+    title: SharedString,
+    /// Running or waiting: the chat's own task, or a run it started.
+    live: Option<Status>,
 }
+
+/// Chats listed in the sidebar; the rest are a search away.
+const SIDEBAR_CHATS: usize = 5;
 
 #[derive(Clone, Debug, Default)]
 struct SidebarData {
@@ -101,17 +103,14 @@ struct SidebarData {
     spend_month: f64,
     daily_budget: f64,
     monthly_budget: f64,
-    pipelines: Vec<PipelineEntry>,
+    /// The most recent chats.
+    chats: Vec<ChatEntry>,
+    chats_total: usize,
 }
 
 impl SidebarData {
     fn query(store: &Store, cfg: &Config) -> SidebarData {
         let tasks = store.tasks();
-        let runs = store.runs();
-        let run_pipeline: HashMap<&str, &str> = runs
-            .iter()
-            .map(|r| (r.id.as_str(), r.pipeline_id.as_str()))
-            .collect();
         let now = Local::now();
         let today = now.date_naive();
         let mut d = SidebarData {
@@ -119,15 +118,9 @@ impl SidebarData {
             monthly_budget: cfg.monthly_budget_usd,
             ..Default::default()
         };
-        let mut waiting_by_pipeline: HashMap<&str, usize> = HashMap::new();
         for t in &tasks {
             match t.status {
-                Status::Waiting => {
-                    d.waiting += 1;
-                    if let Some(p) = t.run_id.as_deref().and_then(|r| run_pipeline.get(r)) {
-                        *waiting_by_pipeline.entry(p).or_default() += 1;
-                    }
-                }
+                Status::Waiting => d.waiting += 1,
                 Status::Running => d.running += 1,
                 _ => {}
             }
@@ -139,19 +132,21 @@ impl SidebarData {
                 }
             }
         }
+        let live = chat_live_status(store);
+        let chats = store.chats();
+        d.chats_total = chats.len();
+        d.chats = chats
+            .iter()
+            .take(SIDEBAR_CHATS)
+            .map(|c| ChatEntry {
+                id: c.id.clone(),
+                title: chat_title(&c.title),
+                live: live.get(&c.id).copied(),
+            })
+            .collect();
         let pipelines = store.pipelines();
         let drafts = pipelines.iter().filter(|p| p.draft.is_some()).count();
         d.needs_you = d.waiting + drafts;
-        d.pipelines = pipelines
-            .iter()
-            .map(|p| PipelineEntry {
-                id: p.id.clone(),
-                name: p.name.clone().into(),
-                color: p.color,
-                deployed: !p.graph.nodes.is_empty(),
-                waiting: waiting_by_pipeline.get(p.id.as_str()).copied().unwrap_or(0),
-            })
-            .collect();
         d
     }
 }
@@ -175,6 +170,12 @@ struct PaletteItem {
     hint: SharedString,
     route: Route,
     haystack: String,
+    /// Chat history: the day heading the item is listed under.
+    group: Option<SharedString>,
+    /// Chat history: running or waiting (a dot instead of the icon).
+    live: Option<Status>,
+    /// Chat history: the chat that is open now.
+    current: bool,
 }
 
 impl PaletteItem {
@@ -193,6 +194,9 @@ impl PaletteItem {
             hint,
             route,
             haystack,
+            group: None,
+            live: None,
+            current: false,
         }
     }
 }
@@ -276,6 +280,93 @@ fn data_items(store: &Store) -> Vec<PaletteItem> {
 }
 
 /// Subsequence match with bonuses for word starts and runs; `None` if not all chars match.
+/// Chats that work right now: their own task, or a run they started, running or waiting.
+fn chat_live_status(store: &Store) -> HashMap<Id, Status> {
+    let tasks: HashMap<Id, Status> = store
+        .tasks()
+        .into_iter()
+        .map(|t| (t.id, t.status))
+        .collect();
+    let mut runs: HashMap<Id, (u64, Status)> = HashMap::new();
+    for r in store.runs() {
+        if let Some(c) = r.chat_id {
+            let e = runs.entry(c).or_insert((r.number, r.status));
+            if r.number >= e.0 {
+                *e = (r.number, r.status);
+            }
+        }
+    }
+    store
+        .chats()
+        .into_iter()
+        .filter_map(|c| {
+            let own = c.task_id.as_ref().and_then(|t| tasks.get(t).copied());
+            let run = runs.get(&c.id).map(|(_, s)| *s);
+            [own, run]
+                .into_iter()
+                .flatten()
+                .find(|s| s.is_active())
+                .map(|s| (c.id, s))
+        })
+        .collect()
+}
+
+fn chat_title(title: &str) -> SharedString {
+    if title.trim().is_empty() {
+        "Untitled chat".into()
+    } else {
+        title.to_string().into()
+    }
+}
+
+/// "Today", "Yesterday", or "Mon, Nov 23".
+fn day_group(t: chrono::DateTime<chrono::Utc>) -> String {
+    let day = t.with_timezone(&Local).date_naive();
+    let today = Local::now().date_naive();
+    if day == today {
+        "Today".into()
+    } else if Some(day) == today.pred_opt() {
+        "Yesterday".into()
+    } else {
+        day.format("%a, %b %-d").to_string()
+    }
+}
+
+/// Every chat, most recent first, for the history picker.
+fn chat_history_items(store: &Store, open: Option<&Id>) -> Vec<PaletteItem> {
+    let live = chat_live_status(store);
+    let agents: HashMap<Id, String> = store.agents().into_iter().map(|a| (a.id, a.name)).collect();
+    store
+        .chats()
+        .into_iter()
+        .take(HISTORY_MAX)
+        .map(|c| {
+            let who = match c.mode {
+                harness_core::ChatMode::Agent => c
+                    .agent_id
+                    .as_ref()
+                    .and_then(|a| agents.get(a).cloned())
+                    .unwrap_or_else(|| "Agent".into()),
+                harness_core::ChatMode::Orchestrator => "Orchestrator".into(),
+                harness_core::ChatMode::Pipeline => "Pipeline".into(),
+                harness_core::ChatMode::Direct => Config::short_model(&c.model),
+            };
+            let mut it = PaletteItem::new(
+                AppIcon::Chat,
+                chat_title(&c.title),
+                format!("{who} · {}", ui::fmt_ago(c.updated_at)),
+                Route::Chat {
+                    chat: Some(c.id.clone()),
+                },
+            );
+            it.group = Some(day_group(c.updated_at).into());
+            it.live = live.get(&c.id).copied();
+            it.current = open == Some(&c.id);
+            it
+        })
+        .collect()
+}
+
 fn fuzzy_score(hay: &str, needle: &str) -> Option<i32> {
     if needle.is_empty() {
         return Some(0);
@@ -312,7 +403,24 @@ fn fuzzy_score(hay: &str, needle: &str) -> Option<i32> {
     Some(score)
 }
 
+/// What the overlay lists.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PaletteKind {
+    /// Ctrl K: screens, pipelines, chats, agents.
+    Jump,
+    /// Every chat, grouped by day.
+    Chats,
+}
+
+/// Chats the history picker lists (the newest ones; search covers the same set).
+const HISTORY_MAX: usize = 500;
+
 struct Palette {
+    kind: PaletteKind,
+    /// Results under day headings (chat history with no query).
+    grouped: bool,
+    /// Child index of each result in the list (headings come in between).
+    child_ix: Vec<usize>,
     input: Entity<InputState>,
     items: Vec<PaletteItem>,
     results: Vec<usize>,
@@ -326,7 +434,9 @@ struct Palette {
 impl Palette {
     fn filter(&mut self, query: &str) {
         let q = query.trim().to_lowercase();
-        if q.is_empty() {
+        if q.is_empty() && self.kind == PaletteKind::Chats {
+            self.results = (0..self.items.len()).collect();
+        } else if q.is_empty() {
             // Screens first, then the most recent items.
             self.results = (0..self.items.len()).take(60).collect();
         } else {
@@ -339,8 +449,31 @@ impl Palette {
             scored.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
             self.results = scored.into_iter().take(60).map(|(_, i)| i).collect();
         }
-        self.selected = 0;
-        self.scroll.scroll_to_item(0);
+        self.grouped = self.kind == PaletteKind::Chats && q.is_empty();
+        let mut last: Option<&SharedString> = None;
+        let mut headings = 0;
+        self.child_ix = self
+            .results
+            .iter()
+            .enumerate()
+            .map(|(row, ix)| {
+                let g = self.items[*ix].group.as_ref();
+                if self.grouped && g != last {
+                    headings += 1;
+                    last = g;
+                }
+                row + headings
+            })
+            .collect();
+        // Start on the open chat when it is listed.
+        self.selected = self
+            .results
+            .iter()
+            .position(|ix| self.items[*ix].current)
+            .filter(|_| self.kind == PaletteKind::Chats)
+            .unwrap_or(0);
+        self.scroll
+            .scroll_to_item(self.child_ix.get(self.selected).copied().unwrap_or(0));
     }
 }
 
@@ -377,6 +510,17 @@ impl Shell {
                             this.open_palette(window, cx);
                         }
                     }
+                    AppEvent::ChatHistoryRequested => {
+                        if this
+                            .palette
+                            .as_ref()
+                            .is_some_and(|p| !p.closing && p.kind == PaletteKind::Chats)
+                        {
+                            this.close_palette(window, cx);
+                        } else {
+                            this.open_overlay(PaletteKind::Chats, window, cx);
+                        }
+                    }
                     AppEvent::CloseOverlay => this.close_palette(window, cx),
                     AppEvent::Navigated(_) => {}
                 },
@@ -395,6 +539,10 @@ impl Shell {
             _subs: subs,
         };
         this.reload_sidebar(cx);
+        // PIPELINER_CHAT_HISTORY=1: start with the chat history picker open (screenshots).
+        if std::env::var_os("PIPELINER_CHAT_HISTORY").is_some() {
+            this.open_overlay(PaletteKind::Chats, window, cx);
+        }
         this
     }
 
@@ -423,10 +571,30 @@ impl Shell {
     // ---- palette -----------------------------------------------------------------
 
     fn open_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_overlay(PaletteKind::Jump, window, cx);
+    }
+
+    fn open_overlay(&mut self, kind: PaletteKind, window: &mut Window, cx: &mut Context<Self>) {
         let store = state::store(cx);
-        let mut items = screen_items();
-        items.extend(data_items(&store));
-        let input = cx.new(|cx| InputState::new(window, cx).placeholder("Search or jump to…"));
+        let items = match kind {
+            PaletteKind::Jump => {
+                let mut items = screen_items();
+                items.extend(data_items(&store));
+                items
+            }
+            PaletteKind::Chats => {
+                let open = match state::route(cx) {
+                    Route::Chat { chat } => chat,
+                    _ => None,
+                };
+                chat_history_items(&store, open.as_ref())
+            }
+        };
+        let placeholder = match kind {
+            PaletteKind::Jump => "Search or jump to…",
+            PaletteKind::Chats => "Search chats…",
+        };
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         let sub = cx.subscribe_in(
             &input,
             window,
@@ -445,6 +613,9 @@ impl Shell {
         input.update(cx, |s, cx| s.focus(window, cx));
         self.palette_seq += 1;
         let mut p = Palette {
+            kind,
+            grouped: false,
+            child_ix: vec![],
             input,
             items,
             results: vec![],
@@ -497,7 +668,8 @@ impl Shell {
         }
         let n = p.results.len() as isize;
         p.selected = ((p.selected as isize + delta).rem_euclid(n)) as usize;
-        p.scroll.scroll_to_item(p.selected);
+        p.scroll
+            .scroll_to_item(p.child_ix.get(p.selected).copied().unwrap_or(p.selected));
         cx.notify();
     }
 
@@ -560,8 +732,8 @@ impl Shell {
     fn render_sidebar(&self, route: &Route) -> impl IntoElement {
         let kind = route.kind();
         let d = self.sidebar.clone().unwrap_or_default();
-        let selected_pipeline = match route {
-            Route::Pipelines { pipeline } => pipeline.clone(),
+        let selected_chat = match route {
+            Route::Chat { chat } => chat.clone(),
             _ => None,
         };
         let search = div()
@@ -614,7 +786,7 @@ impl Shell {
             )
             .child(div().flex_1().text_body_strong().fg().child("Pipeliner"));
 
-        let pipelines_header = div()
+        let chats_header = div()
             .flex()
             .items_center()
             .mt(px(14.))
@@ -622,30 +794,38 @@ impl Shell {
             .pl(theme::S2)
             .text_label()
             .fg_muted()
-            .child(div().flex_1().child("Pipelines"))
+            .child(div().flex_1().child("Chats"))
             .child(
-                IconButton::new("sidebar-new-pipeline", AppIcon::Plus)
+                IconButton::new("sidebar-chat-history", AppIcon::Clock)
                     .small()
-                    .tooltip("New pipeline")
-                    .on_click(|_, _, cx| state::navigate(Route::Pipelines { pipeline: None }, cx)),
+                    .tooltip("Chat history")
+                    .on_click(|_, _, cx| {
+                        AppState::global(cx).update(cx, |s, cx| s.request_chat_history(cx))
+                    }),
+            )
+            .child(
+                IconButton::new("sidebar-new-chat", AppIcon::Plus)
+                    .small()
+                    .selected(kind == ScreenKind::Chat && selected_chat.is_none())
+                    .tooltip("New chat")
+                    .on_click(|_, _, cx| state::navigate(Route::Chat { chat: None }, cx)),
             );
-
-        let pipeline_rows: Vec<AnyElement> = if self.sidebar.is_some() && d.pipelines.is_empty() {
+        let mut chat_rows: Vec<AnyElement> = if self.sidebar.is_some() && d.chats.is_empty() {
             vec![div()
                 .px(theme::S2)
                 .py(theme::S1)
                 .text_label()
                 .fg_disabled()
-                .child("No pipelines yet")
+                .child("No chats yet")
                 .into_any_element()]
         } else {
-            d.pipelines
+            d.chats
                 .iter()
-                .map(|p| {
-                    let active = selected_pipeline.as_ref() == Some(&p.id);
-                    let id = p.id.clone();
+                .map(|c| {
+                    let active = selected_chat.as_ref() == Some(&c.id);
+                    let id = c.id.clone();
                     div()
-                        .id(SharedString::from(format!("sidebar-pipeline-{}", p.id)))
+                        .id(SharedString::from(format!("sidebar-chat-{}", c.id)))
                         .flex()
                         .flex_none()
                         .items_center()
@@ -663,22 +843,26 @@ impl Shell {
                                 .hover(|s| s.bg(theme::SURFACE_RAISED).text_color(theme::TEXT))
                         })
                         .child(
-                            div()
-                                .w(px(16.))
-                                .flex()
-                                .justify_center()
-                                .child(if p.deployed {
-                                    dot_el(theme::rgb_u32(p.color), px(8.))
-                                } else {
-                                    ring_el(theme::TEXT_MUTED, px(8.))
-                                }),
+                            div().w(px(16.)).flex().flex_none().justify_center().child(
+                                match c.live {
+                                    Some(st) => StatusDot::new(st)
+                                        .id(SharedString::from(format!(
+                                            "sidebar-chat-dot-{}",
+                                            c.id
+                                        )))
+                                        .small()
+                                        .into_any_element(),
+                                    None => icon_sized(AppIcon::Chat, theme::ICON_SM)
+                                        .text_color(theme::TEXT_MUTED)
+                                        .into_any_element(),
+                                },
+                            ),
                         )
-                        .child(div().flex_1().min_w_0().ellipsis().child(p.name.clone()))
-                        .when(p.waiting > 0, |d| d.child(count_pill(p.waiting)))
+                        .child(div().flex_1().min_w_0().ellipsis().child(c.title.clone()))
                         .on_click(move |_, _, cx| {
                             state::navigate(
-                                Route::Pipelines {
-                                    pipeline: Some(id.clone()),
+                                Route::Chat {
+                                    chat: Some(id.clone()),
                                 },
                                 cx,
                             )
@@ -687,6 +871,42 @@ impl Shell {
                 })
                 .collect()
         };
+        if d.chats_total > d.chats.len() {
+            chat_rows.push(
+                div()
+                    .id("sidebar-chats-more")
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(px(10.))
+                    .h(theme::NAV_ITEM_H)
+                    .px(theme::S2)
+                    .rounded(theme::RADIUS_MD)
+                    .cursor_pointer()
+                    .text_label()
+                    .fg_muted()
+                    .hover(|s| s.bg(theme::SURFACE_RAISED).text_color(theme::TEXT))
+                    .child(
+                        div()
+                            .w(px(16.))
+                            .flex()
+                            .flex_none()
+                            .justify_center()
+                            .child(icon_sized(AppIcon::Clock, theme::ICON_SM)),
+                    )
+                    .child(div().flex_1().child("All chats"))
+                    .child(
+                        div()
+                            .text_label()
+                            .fg_disabled()
+                            .child(d.chats_total.to_string()),
+                    )
+                    .on_click(|_, _, cx| {
+                        AppState::global(cx).update(cx, |s, cx| s.request_chat_history(cx))
+                    })
+                    .into_any_element(),
+            );
+        }
 
         let nav = div()
             .id("sidebar-scroll")
@@ -714,14 +934,6 @@ impl Shell {
             ))
             .child(Self::group_label("Work"))
             .child(Self::nav_item(
-                "nav-chat",
-                AppIcon::Chat,
-                "Chat",
-                Route::Chat { chat: None },
-                kind == ScreenKind::Chat,
-                None,
-            ))
-            .child(Self::nav_item(
                 "nav-board",
                 AppIcon::Board,
                 "Board",
@@ -737,13 +949,15 @@ impl Shell {
                 kind == ScreenKind::Timeline,
                 None,
             ))
+            .child(chats_header)
+            .children(chat_rows)
             .child(Self::group_label("Build"))
             .child(Self::nav_item(
                 "nav-pipelines",
                 AppIcon::Workflow,
                 "Pipelines",
                 Route::Pipelines { pipeline: None },
-                kind == ScreenKind::Pipelines && selected_pipeline.is_none(),
+                kind == ScreenKind::Pipelines,
                 None,
             ))
             .child(Self::nav_item(
@@ -769,9 +983,7 @@ impl Shell {
                 Route::Policies,
                 kind == ScreenKind::Policies,
                 None,
-            ))
-            .child(pipelines_header)
-            .children(pipeline_rows);
+            ));
 
         let today = if d.daily_budget > 0.0 {
             div()
@@ -889,10 +1101,44 @@ impl Shell {
         };
         let progress = move |t: f32| if closing { 1.0 - t } else { t };
 
-        let rows = p.results.iter().enumerate().filter_map(|(row, ix)| {
-            let it = p.items.get(*ix)?;
+        let chats = p.kind == PaletteKind::Chats;
+        let mut last_group: Option<SharedString> = None;
+        let mut rows: Vec<AnyElement> = vec![];
+        for (row, ix) in p.results.iter().enumerate() {
+            let Some(it) = p.items.get(*ix) else {
+                continue;
+            };
+            if p.grouped && it.group != last_group {
+                last_group = it.group.clone();
+                rows.push(
+                    div()
+                        .px(px(10.))
+                        .pt(if row == 0 { theme::S1 } else { theme::S3 })
+                        .pb(theme::S1)
+                        .text_label()
+                        .fg_muted()
+                        .child(it.group.clone().unwrap_or_default())
+                        .into_any_element(),
+                );
+            }
             let selected = row == p.selected;
-            Some(
+            let lead: AnyElement = match it.live {
+                Some(st) if chats => div()
+                    .w(theme::ICON)
+                    .flex()
+                    .flex_none()
+                    .justify_center()
+                    .child(StatusDot::new(st).id(("palette-dot", row)).small())
+                    .into_any_element(),
+                _ => icon_sized(it.icon, theme::ICON)
+                    .text_color(if selected {
+                        theme::TEXT
+                    } else {
+                        theme::TEXT_MUTED
+                    })
+                    .into_any_element(),
+            };
+            rows.push(
                 div()
                     .id(("palette-row", row))
                     .flex()
@@ -903,11 +1149,7 @@ impl Shell {
                     .rounded(theme::RADIUS_MD)
                     .cursor_pointer()
                     .when(selected, |d| d.bg(theme::SURFACE_HOVER))
-                    .child(icon_sized(it.icon, theme::ICON).text_color(if selected {
-                        theme::TEXT
-                    } else {
-                        theme::TEXT_MUTED
-                    }))
+                    .child(lead)
                     .child(
                         div()
                             .flex_1()
@@ -919,11 +1161,25 @@ impl Shell {
                     )
                     .child(
                         div()
+                            .flex_none()
+                            .max_w(px(220.))
                             .text_label()
                             .fg_muted()
-                            .whitespace_nowrap()
+                            .ellipsis()
                             .child(it.hint.clone()),
                     )
+                    .when(it.current, |d| {
+                        d.child(
+                            div()
+                                .flex_none()
+                                .px(px(6.))
+                                .rounded(theme::RADIUS_SM)
+                                .bg(theme::ACCENT_SOFT)
+                                .text_color(theme::ACCENT_TEXT)
+                                .text_label()
+                                .child("open"),
+                        )
+                    })
                     .on_mouse_move(cx.listener(move |this, _, _, cx| {
                         if let Some(p) = this.palette.as_mut() {
                             if p.selected != row {
@@ -937,9 +1193,10 @@ impl Shell {
                             p.selected = row;
                         }
                         this.activate_selected(window, cx);
-                    })),
-            )
-        });
+                    }))
+                    .into_any_element(),
+            );
+        }
         let list: AnyElement = if p.results.is_empty() {
             div()
                 .px(theme::S4)
@@ -947,7 +1204,11 @@ impl Shell {
                 .text_body()
                 .fg_muted()
                 .text_center()
-                .child("No matches")
+                .child(if chats && p.items.is_empty() {
+                    "No chats yet"
+                } else {
+                    "No matches"
+                })
                 .into_any_element()
         } else {
             div()
@@ -995,7 +1256,14 @@ impl Shell {
                     .px(theme::S4)
                     .border_b_1()
                     .border_color(theme::LINE)
-                    .child(icon(AppIcon::Search).text_color(theme::TEXT_MUTED))
+                    .child(
+                        icon(if chats {
+                            AppIcon::Clock
+                        } else {
+                            AppIcon::Search
+                        })
+                        .text_color(theme::TEXT_MUTED),
+                    )
                     .child(
                         div().flex_1().child(
                             Input::new(&p.input)
@@ -1019,7 +1287,26 @@ impl Shell {
                     .fg_muted()
                     .child(hint("↑↓", "move"))
                     .child(hint("↵", "open"))
-                    .child(hint("esc", "close")),
+                    .child(hint("esc", "close"))
+                    .when(chats, |d| {
+                        let n = p.items.len();
+                        d.child(div().flex_1())
+                            .child(div().child(if n == 1 {
+                                "1 chat".to_string()
+                            } else {
+                                format!("{n} chats")
+                            }))
+                            .child(
+                                Button::new("palette-new-chat", "New chat")
+                                    .ghost()
+                                    .small()
+                                    .icon(AppIcon::Plus)
+                                    .on_click(cx.listener(|this, _, window, cx| {
+                                        this.close_palette(window, cx);
+                                        state::navigate(Route::Chat { chat: None }, cx);
+                                    })),
+                            )
+                    }),
             )
             .with_animation(
                 anim_id.clone(),

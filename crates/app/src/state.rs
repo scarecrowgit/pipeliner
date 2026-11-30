@@ -85,9 +85,14 @@ mod route_tests {
         assert_eq!(Route::parse("Review"), Some(Route::Review { task: None }));
         assert_eq!(
             Route::parse("review:abc"),
-            Some(Route::Review { task: Some("abc".into()) })
+            Some(Route::Review {
+                task: Some("abc".into())
+            })
         );
-        assert_eq!(Route::parse("task:t1"), Some(Route::Task { task: "t1".into() }));
+        assert_eq!(
+            Route::parse("task:t1"),
+            Some(Route::Task { task: "t1".into() })
+        );
         assert_eq!(Route::parse("task"), None);
         assert_eq!(Route::parse("settings:skills"), Some(Route::Settings));
         assert_eq!(Route::from_name("settings:skills"), Some(Route::Settings));
@@ -215,6 +220,8 @@ pub enum AppEvent {
     Navigated(Route),
     /// ctrl/cmd-K: the shell opens (or closes) the command palette.
     PaletteRequested,
+    /// The shell opens (or closes) the chat history picker.
+    ChatHistoryRequested,
     /// Escape while an overlay (palette) is open: close it instead of going back.
     CloseOverlay,
 }
@@ -419,6 +426,11 @@ impl AppState {
     /// Asks the shell to toggle the command palette.
     pub fn request_palette(&mut self, cx: &mut Context<Self>) {
         cx.emit(AppEvent::PaletteRequested);
+    }
+
+    /// Asks the shell to toggle the chat history picker.
+    pub fn request_chat_history(&mut self, cx: &mut Context<Self>) {
+        cx.emit(AppEvent::ChatHistoryRequested);
     }
 
     /// Escape: closes an open overlay, else goes back.
