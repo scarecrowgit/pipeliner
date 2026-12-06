@@ -114,6 +114,7 @@ base_url = "http://127.0.0.1:9/v1"
     f.pick_run()?;
     f.pr_run()?;
     f.chat()?;
+    f.chat_history()?;
     skills_fixture(&store, &conf, &data, &f.routes)?;
 
     std::fs::write(
@@ -575,6 +576,116 @@ impl Fixture {
         r.frontier = vec!["approve".into()];
         self.store.put_run(&r)?;
         self.routes.insert("review_pr".into(), gate.id);
+        Ok(())
+    }
+
+    /// More chats than the sidebar lists (it shows 5, then "All chats"): different modes and
+    /// days, one working right now, long and non-Latin titles, one never titled.
+    fn chat_history(&mut self) -> Result<()> {
+        let agent = self.store.agents().into_iter().next();
+        let chats: [(&str, ChatMode, i64); 15] = [
+            (
+                "Why does the Board stutter with 2k tasks open?",
+                ChatMode::Agent,
+                4,
+            ),
+            ("Release notes for 0.4", ChatMode::Direct, 95),
+            (
+                "Rename the skills tab and keep old links working",
+                ChatMode::Direct,
+                180,
+            ),
+            (
+                "Почему агент не видит файлы в worktree после ребейза?",
+                ChatMode::Orchestrator,
+                300,
+            ),
+            (LONG_TITLE, ChatMode::Direct, 26 * 60),
+            (
+                "Nightly dependency bump failed on clippy",
+                ChatMode::Pipeline,
+                28 * 60,
+            ),
+            (
+                "Compare Opus and Sonnet on the triage prompt",
+                ChatMode::Direct,
+                30 * 60,
+            ),
+            ("", ChatMode::Direct, 3 * 24 * 60),
+            (
+                "Draft the onboarding checklist",
+                ChatMode::Direct,
+                4 * 24 * 60,
+            ),
+            (
+                "Policies: what should block a merge?",
+                ChatMode::Orchestrator,
+                5 * 24 * 60,
+            ),
+            (
+                "Screenshot diff looks off at 1920×1080",
+                ChatMode::Agent,
+                8 * 24 * 60,
+            ),
+            (
+                "Budget alerts in the sidebar",
+                ChatMode::Direct,
+                12 * 24 * 60,
+            ),
+            (
+                "Pipeline editor: undo for node moves",
+                ChatMode::Direct,
+                15 * 24 * 60,
+            ),
+            (
+                "Fixer keeps re-running the same failing test",
+                ChatMode::Agent,
+                20 * 24 * 60,
+            ),
+            (
+                "Ideas for the memory screen",
+                ChatMode::Direct,
+                27 * 24 * 60,
+            ),
+        ];
+        for (i, (title, mode, mins)) in chats.into_iter().enumerate() {
+            let mut chat = Chat {
+                id: new_id(),
+                title: title.into(),
+                mode,
+                model: "local/claude-sonnet-test".into(),
+                agent_id: None,
+                pipeline_id: None,
+                cwd: None,
+                task_id: None,
+                archived: false,
+                created_at: ago(mins + 40),
+                updated_at: ago(mins),
+            };
+            match mode {
+                ChatMode::Agent => chat.agent_id = agent.as_ref().map(|a| a.id.clone()),
+                ChatMode::Pipeline => chat.pipeline_id = Some(self.pipeline.id.clone()),
+                _ => {}
+            }
+            // The newest one works right now: a running dot in the sidebar and the picker.
+            if i == 0 {
+                let mut task = Task::new(TaskKind::Chat, title);
+                task.status = Status::Running;
+                task.actor = agent.as_ref().map(|a| a.name.clone()).unwrap_or_default();
+                task.created_at = ago(mins);
+                task.started_at = Some(ago(mins));
+                task.chat_id = Some(chat.id.clone());
+                chat.task_id = Some(task.id.clone());
+                self.store.put_task(&task)?;
+            }
+            self.store.put_chat(&chat)?;
+            if !title.is_empty() {
+                let mut m = Message::new(chat.id.clone(), Role::User, title);
+                m.author = "you".into();
+                m.created_at = ago(mins + 40);
+                self.store.put_message(&m)?;
+            }
+        }
         Ok(())
     }
 

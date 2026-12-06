@@ -386,13 +386,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 ><span class="gr-badge gr-badge--count">3</span
 ></a
 ><div style="margin: 14px 0px 4px; padding: 0px 8px; font-size: 12px; line-height: 18px; color: var(--text-muted);">Work</div
-><a href="chat.html" class="gr-nav-item"
-><span class="gr-nav-item__label"
-><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style="flex: 0 0 auto; margin-right: 10px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"
-><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
-></path
-></svg>Chat</span
-></a
 ><a href="board.html" class="gr-nav-item" aria-current="page"
 ><span class="gr-nav-item__label"
 ><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style="flex: 0 0 auto; margin-right: 10px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"
@@ -411,6 +404,38 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 ></path
 ></svg>Timeline</span
 ></a
+><!-- Chats live in the main sidebar (no second list column): the recent ones, a live dot while one works, + starts a draft. -->
+<div style="display: flex; align-items: center; margin: 14px 0px 4px; padding: 0px 0px 0px 8px; font-size: 12px; line-height: 18px; color: var(--text-muted);"
+><span style="flex: 1 1 0%;">Chats</span
+><button type="button" class="gr-btn gr-btn--ghost gr-btn--sm" aria-label="Chat history" title="Chat history"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg></button
+><button type="button" class="gr-btn gr-btn--ghost gr-btn--sm" aria-label="New chat"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"><path d="M5 12h14M12 5v14"></path></svg></button
+></div
+><a href="chat.html" class="gr-nav-item" style="min-width: 0;"
+><span style="width: 16px; display: flex; justify-content: center; flex: none;"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--warning);"></span></span
+><span style="flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Double charge on retry</span
+></a
+><a href="chat.html" class="gr-nav-item" style="min-width: 0;"
+><span style="width: 16px; display: flex; justify-content: center; flex: none;"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--info);"></span></span
+><span style="flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Release notes for 0.4</span
+></a
+><a href="chat.html" class="gr-nav-item" style="min-width: 0;"
+><span style="width: 16px; display: flex; justify-content: center; flex: none;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" style="color: var(--text-muted); flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span
+><span style="flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Why is the board slow on 2k tasks?</span
+></a
+><a href="chat.html" class="gr-nav-item" style="min-width: 0;"
+><span style="width: 16px; display: flex; justify-content: center; flex: none;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" style="color: var(--text-muted); flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span
+><span style="flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Rename the skills tab</span
+></a
+><a href="chat.html" class="gr-nav-item" style="min-width: 0;"
+><span style="width: 16px; display: flex; justify-content: center; flex: none;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" style="color: var(--text-muted); flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span
+><span style="flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Почему агент не видит файлы в worktree?</span
+></a
+><!-- Past 5 chats: the rest open in the chat history picker (also the clock button). -->
+<button type="button" class="gr-nav-item" style="width: 100%; border: 0; background: transparent; font: inherit; font-size: 12px; color: var(--text-muted); cursor: pointer;"
+><span style="width: 16px; display: flex; justify-content: center; flex: none;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg></span
+><span style="flex: 1 1 0%; text-align: left;">All chats</span
+><span style="color: var(--text-disabled);">48</span
+></button
 ><div style="margin: 14px 0px 4px; padding: 0px 8px; font-size: 12px; line-height: 18px; color: var(--text-muted);">Build</div
 ><a href="pipeline-editor.html" class="gr-nav-item"
 ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
@@ -450,36 +475,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 ></path
 ></svg
 ><span class="gr-nav-item__label">Policies</span
-></a
-><div style="display: flex; align-items: center; margin: 14px 0px 4px; padding: 0px 0px 0px 8px; font-size: 12px; line-height: 18px; color: var(--text-muted);"
-><span style="flex: 1 1 0%;">Pipelines</span
-><a href="pipeline-editor.html" aria-label="New pipeline" style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; color: var(--text-muted);"
-><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gr-icon"
-><path d="M5 12h14M12 5v14"
-></path
-></svg
-></a
-></div
-><a href="pipeline-editor.html" class="gr-nav-item"
-><span class="gr-dot gr-dot--running" aria-hidden="true"
-></span
-><span class="gr-nav-item__label">Bug triage</span
-></a
-><a href="pipeline-editor.html" class="gr-nav-item"
-><span class="gr-dot gr-dot--waiting" aria-hidden="true"
-></span
-><span class="gr-nav-item__label">Content drafts</span
-><span class="gr-badge gr-badge--count">1</span
-></a
-><a href="pipeline-editor.html" class="gr-nav-item"
-><span class="gr-dot gr-dot--live" aria-hidden="true"
-></span
-><span class="gr-nav-item__label">Weekly digest</span
-></a
-><a href="pipeline-editor.html" class="gr-nav-item"
-><span class="gr-dot gr-dot--draft" aria-hidden="true"
-></span
-><span class="gr-nav-item__label">Hotfix</span
 ></a
 ><div style="flex: 1 1 0%; min-height: 16px;"
 ></div
