@@ -138,6 +138,8 @@ pub struct PipelinesScreen {
     confirm: Option<Confirm>,
     search: Entity<InputState>,
     query: String,
+    /// The "add a node" menu, open at a point on screen.
+    add_menu: Option<graph::AddMenu>,
     _subs: Vec<Subscription>,
 }
 
@@ -151,13 +153,19 @@ impl PipelinesScreen {
             }
             _ => {}
         });
-        let search = ui::input::text_input("Find a node or agent", window, cx);
-        let search_sub = cx.subscribe_in(&search, window, |this, s, ev: &InputEvent, _, cx| {
-            if let InputEvent::Change = ev {
-                this.query = s.read(cx).value().trim().to_lowercase();
-                cx.notify();
-            }
-        });
+        let search = ui::input::text_input("Add a step, gate or agent…", window, cx);
+        let search_sub = cx.subscribe_in(
+            &search,
+            window,
+            |this, s, ev: &InputEvent, _, cx| match ev {
+                InputEvent::Change => {
+                    this.query = s.read(cx).value().trim().to_lowercase();
+                    cx.notify();
+                }
+                InputEvent::PressEnter { .. } => this.add_first_match(cx),
+                _ => {}
+            },
+        );
         let route = match state::route(cx) {
             Route::Pipelines { pipeline } => pipeline,
             _ => None,
@@ -182,6 +190,7 @@ impl PipelinesScreen {
             confirm: None,
             search,
             query: String::new(),
+            add_menu: None,
             _subs: vec![sub, search_sub],
         };
         this.reload_catalog(cx);
@@ -709,11 +718,11 @@ impl PipelinesScreen {
         let p = &d.pipeline;
         let has_draft = ed.graph != p.graph;
         let save_state = if ed.unsaved() {
-            "saving…"
+            " · saving…"
         } else if has_draft {
-            "autosaved"
+            " · draft autosaved"
         } else {
-            "no changes"
+            ""
         };
         let name: SharedString = if ed.name.trim().is_empty() {
             p.name.clone().into()
@@ -753,13 +762,20 @@ impl PipelinesScreen {
             .when(has_draft, |el| {
                 el.child(Badge::new(format!("Draft v{}", p.version + 1)).accent())
             })
-            .child(div().text_label().fg_muted().child(format!(
-                "edited {} ago · {save_state}",
-                fmt_ago(p.updated_at)
-            )))
+            .child(
+                div()
+                    .text_label()
+                    .fg_muted()
+                    .child(format!("edited {} ago{save_state}", fmt_ago(p.updated_at))),
+            )
             .child(div().flex_1())
             .child(
                 Button::new("pl-run", "Run")
+                    .variant(if has_draft {
+                        crate::ui::ButtonVariant::Secondary
+                    } else {
+                        crate::ui::ButtonVariant::Primary
+                    })
                     .icon(AppIcon::Play)
                     .selected(self.run_dialog.is_some())
                     .tooltip(format!("Start a run of the live v{}", p.version))
@@ -767,13 +783,15 @@ impl PipelinesScreen {
                         cx.listener(|this, _, window, cx| this.toggle_run_dialog(window, cx)),
                     ),
             )
-            .child(
-                Button::new("pl-deploy", format!("Deploy v{}", p.version + 1))
-                    .primary()
-                    .icon(AppIcon::Check)
-                    .disabled(!has_draft)
-                    .on_click(cx.listener(|this, _, _, cx| this.deploy(cx))),
-            )
+            // Deploy shows up once there is a draft to deploy.
+            .when(has_draft, |el| {
+                el.child(
+                    Button::new("pl-deploy", format!("Deploy v{}", p.version + 1))
+                        .primary()
+                        .icon(AppIcon::Check)
+                        .on_click(cx.listener(|this, _, _, cx| this.deploy(cx))),
+                )
+            })
             .into_any_element()
     }
 

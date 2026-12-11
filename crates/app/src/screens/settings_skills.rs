@@ -91,8 +91,10 @@ enum Done {
 impl SkillsUi {
     pub(super) fn new(window: &mut Window, cx: &mut Context<SettingsScreen>) -> SkillsUi {
         let input = input::text_input_with("", "", window, cx);
-        let sub = cx.subscribe_in(&input, window, |this, input, ev: &InputEvent, window, cx| {
-            match ev {
+        let sub = cx.subscribe_in(
+            &input,
+            window,
+            |this, input, ev: &InputEvent, window, cx| match ev {
                 InputEvent::Change => {
                     let text = input.read(cx).value().trim().to_string();
                     if this.sk.confirm.as_deref() != Some(text.as_str()) {
@@ -103,8 +105,8 @@ impl SkillsUi {
                 }
                 InputEvent::PressEnter { .. } => this.skills_go(window, cx),
                 _ => {}
-            }
-        });
+            },
+        );
         SkillsUi {
             input,
             busy: None,
@@ -156,7 +158,10 @@ fn installs(set: &StagedSet, picks: &SetPicks) -> Vec<(String, Clash)> {
     set.skills
         .iter()
         .filter_map(|s| {
-            let p = picks.get(&s.name).copied().unwrap_or_else(|| default_pick(s));
+            let p = picks
+                .get(&s.name)
+                .copied()
+                .unwrap_or_else(|| default_pick(s));
             if !is_picked(s, &p) {
                 return None;
             }
@@ -211,7 +216,12 @@ fn usage_label(users: &[(String, bool)]) -> Option<(String, &'static str)> {
 
 /// Icon and text for where an installed skill came from.
 fn source_line(skill: &Skill, prov: Option<&Provenance>) -> (AppIcon, String) {
-    let date = |p: &Provenance| p.installed_at.with_timezone(&Local).format("%b %-d").to_string();
+    let date = |p: &Provenance| {
+        p.installed_at
+            .with_timezone(&Local)
+            .format("%b %-d")
+            .to_string()
+    };
     match prov {
         Some(p) if p.actor.is_some() => {
             let mut s = p.actor.clone().unwrap_or_default();
@@ -281,7 +291,8 @@ impl SettingsScreen {
                 let sk = &mut this.sk;
                 sk.rows = rows;
                 sk.staged = staged;
-                sk.picks.retain(|id, _| sk.staged.iter().any(|s| &s.id == id));
+                sk.picks
+                    .retain(|id, _| sk.staged.iter().any(|s| &s.id == id));
                 for set in &sk.staged {
                     let e = sk.picks.entry(set.id.clone()).or_default();
                     e.retain(|n, _| set.skills.iter().any(|s| &s.name == n));
@@ -289,7 +300,8 @@ impl SettingsScreen {
                         e.entry(s.name.clone()).or_insert_with(|| default_pick(s));
                     }
                 }
-                sk.working.retain(|id| sk.staged.iter().any(|s| &s.id == id));
+                sk.working
+                    .retain(|id| sk.staged.iter().any(|s| &s.id == id));
                 cx.notify();
             });
         }));
@@ -445,9 +457,9 @@ impl SettingsScreen {
         let engine = state::engine(cx);
         let job = {
             let id = id.clone();
-            cx.background_spawn(async move {
-                engine.discard_staged(&id).map_err(|e| format!("{e:#}"))
-            })
+            cx.background_spawn(
+                async move { engine.discard_staged(&id).map_err(|e| format!("{e:#}")) },
+            )
         };
         cx.spawn(async move |this, cx| {
             let r = job.await;
@@ -555,8 +567,8 @@ impl SettingsScreen {
                     .fg_muted()
                     .ellipsis()
                     .child(
-                        "folders with a SKILL.md · agents get them always or on demand (load_skill)",
-                    ),
+                    "folders with a SKILL.md · agents get them always or on demand (load_skill)",
+                ),
             )
             .child(
                 div()
@@ -597,7 +609,8 @@ impl SettingsScreen {
         let (kind, kind_label) = classify(&text);
         let empty = text.is_empty();
         let busy = sk.busy;
-        let confirming = kind == SourceKind::Command && sk.confirm.as_deref() == Some(text.as_str());
+        let confirming =
+            kind == SourceKind::Command && sk.confirm.as_deref() == Some(text.as_str());
 
         let button_label = match busy {
             Some(b) => b.label(),
@@ -637,10 +650,16 @@ impl SettingsScreen {
                 )
                 .child(div().w(px(72.)).flex_none().fg().child(name))
                 .child(div().flex_1().min_w_0().fg_muted().child(body))
-                .child(div().flex_none().min_w(px(60.)).flex().justify_end().when(
-                    !empty && kind == k,
-                    |d| d.child(Badge::new("detected").accent()),
-                ))
+                .child(
+                    div()
+                        .flex_none()
+                        .min_w(px(60.))
+                        .flex()
+                        .justify_end()
+                        .when(!empty && kind == k, |d| {
+                            d.child(Badge::new("detected").accent())
+                        }),
+                )
                 .id(id)
         };
 
@@ -788,7 +807,9 @@ impl SettingsScreen {
                     .child(mono_box(into).max_w(px(300.))),
             )
             .when(n == 0, |d| {
-                d.child(hint("Nothing waiting. Fetched skills show up here for review."))
+                d.child(hint(
+                    "Nothing waiting. Fetched skills show up here for review.",
+                ))
             })
             .children(sk.staged.iter().map(|set| self.staged_card(set, cx)))
     }
@@ -853,15 +874,21 @@ impl SettingsScreen {
                     .child(info),
             )
             .child(
-                Button::new(SharedString::from(format!("skf-view-{}", set.id)), "View files")
-                    .ghost()
-                    .small()
-                    .on_click(cx.listener(move |_, _, _, cx| cx.open_with_system(&src_dir))),
+                Button::new(
+                    SharedString::from(format!("skf-view-{}", set.id)),
+                    "View files",
+                )
+                .ghost()
+                .small()
+                .on_click(cx.listener(move |_, _, _, cx| cx.open_with_system(&src_dir))),
             );
 
         let mut rows = Vec::new();
         for (ix, s) in set.skills.iter().enumerate() {
-            let pick = picks.get(&s.name).copied().unwrap_or_else(|| default_pick(s));
+            let pick = picks
+                .get(&s.name)
+                .copied()
+                .unwrap_or_else(|| default_pick(s));
             let checked = is_picked(s, &pick);
             let (set_id, name) = (set.id.clone(), s.name.clone());
             let check = Checkbox::new(SharedString::from(format!("skf-{}-{}", set.id, s.name)))
@@ -1020,7 +1047,9 @@ impl SettingsScreen {
                     .rounded(theme::RADIUS_SM)
                     .text_size(px(12.))
                     .cursor_pointer()
-                    .when(active, |d| d.bg(theme::SURFACE_HOVER).text_color(theme::TEXT))
+                    .when(active, |d| {
+                        d.bg(theme::SURFACE_HOVER).text_color(theme::TEXT)
+                    })
                     .when(!active, |d| {
                         d.text_color(theme::TEXT_MUTED)
                             .hover(|s| s.text_color(theme::TEXT))
@@ -1270,7 +1299,10 @@ mod tests {
         );
         assert_eq!(
             installs(&s, &picks),
-            vec![("brand-voice".into(), Clash::Rename("brand-voice-acme".into()))]
+            vec![(
+                "brand-voice".into(),
+                Clash::Rename("brand-voice-acme".into())
+            )]
         );
         picks.get_mut("brand-voice").unwrap().how = How::Replace;
         assert_eq!(
@@ -1283,10 +1315,25 @@ mod tests {
 
     #[test]
     fn unchecked_skill_is_left_out() {
-        let s = set("npx skills add x/y", vec![skill("a", None), skill("b", None)]);
+        let s = set(
+            "npx skills add x/y",
+            vec![skill("a", None), skill("b", None)],
+        );
         let mut picks = SetPicks::new();
-        picks.insert("a".into(), Pick { on: false, how: How::Skip });
-        picks.insert("b".into(), Pick { on: true, how: How::Skip });
+        picks.insert(
+            "a".into(),
+            Pick {
+                on: false,
+                how: How::Skip,
+            },
+        );
+        picks.insert(
+            "b".into(),
+            Pick {
+                on: true,
+                how: How::Skip,
+            },
+        );
         let got = installs(&s, &picks);
         assert_eq!(got.len(), 1);
         assert_eq!(got[0].0, "b");
@@ -1315,7 +1362,11 @@ mod tests {
             Some(("Fixer".into(), "always"))
         );
         assert_eq!(
-            usage_label(&[("A".into(), false), ("B".into(), false), ("C".into(), false)]),
+            usage_label(&[
+                ("A".into(), false),
+                ("B".into(), false),
+                ("C".into(), false)
+            ]),
             Some(("3 agents".into(), "on demand"))
         );
         assert_eq!(

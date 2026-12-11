@@ -21,6 +21,7 @@
 # Text in the chat composer (`/` shows the commands): PIPELINER_DRAFT_TEXT=/ scripts/shoot.sh ... chat
 # The chat target menu open: PIPELINER_TARGET_MENU=1 scripts/shoot.sh ... chat
 # The chat history picker open: PIPELINER_CHAT_HISTORY=1 scripts/shoot.sh ... chat:@chat
+# The pipeline add-node menu open: PIPELINER_ADD_MENU=1 scripts/shoot.sh ... pipelines:@pipeline
 #
 # Options: -b <dir with the pipeliner and pipeliner-fixture binaries> (default: build
 # debug ones with cargo), -s WxH (1440x900), -w seconds to wait before the shot (8).
@@ -31,7 +32,7 @@ out="" dir="" bin="" size="1440x900" wait_s=8
 while getopts "o:d:b:s:w:h" o; do
   case $o in
     o) out=$OPTARG ;; d) dir=$OPTARG ;; b) bin=$OPTARG ;; s) size=$OPTARG ;; w) wait_s=$OPTARG ;;
-    *) sed -n '2,26p' "$0"; exit 0 ;;
+    *) sed -n '2,27p' "$0"; exit 0 ;;
   esac
 done
 shift $((OPTIND - 1))

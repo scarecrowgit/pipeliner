@@ -1,8 +1,10 @@
-//! Graph tab: the node palette, the auto-laid-out canvas with wires, and the inspector column.
+//! Graph tab: the auto-laid-out canvas with wires, and the inspector column for the selected
+//! node. Nodes are added from the "add a node" menu: the `+` under the selected card and under
+//! every last card, or "Add node" over the canvas (after the selected node, else at the end).
 
 use std::collections::HashMap;
 
-use gpui::{Animation, AnimationExt as _, Hsla};
+use gpui::{anchored, deferred, Animation, AnimationExt as _, Corner, Hsla, Pixels, Point};
 use harness_core::{
     AgentDef, AgentNode, Config, DecisionNode, GateKind, GateNode, Node, NodeKind, PipelineGraph,
     RenderNode, RouterNode, SourceNode, ToolNode,
@@ -23,9 +25,29 @@ const WIRE: f32 = 2.;
 const ITEM_GAP: f32 = 6.;
 const MAX_RULES_SHOWN: usize = 4;
 
-/// Something the palette can add.
+/// The open "add a node" menu.
 #[derive(Clone, Debug)]
-enum PaletteItem {
+pub(super) struct AddMenu {
+    /// New nodes go after this one (taking over its wire), else at the end.
+    pub after: Option<Id>,
+    /// Where it was opened, in window coordinates.
+    pub at: Point<Pixels>,
+}
+
+/// One row of the add menu.
+struct AddEntry {
+    section: &'static str,
+    icon: AppIcon,
+    color: Hsla,
+    label: String,
+    hint: String,
+    item: PaletteItem,
+    disabled: Option<&'static str>,
+}
+
+/// Something the add menu can add.
+#[derive(Clone, Debug)]
+pub(super) enum PaletteItem {
     Source,
     Decision,
     Router,
@@ -37,16 +59,6 @@ enum PaletteItem {
     MergePr,
     Saved(Id),
 }
-
-/// Palette row: icon, icon color, label, hint, what it adds, why it is disabled.
-type PaletteEntry = (
-    AppIcon,
-    Hsla,
-    &'static str,
-    &'static str,
-    PaletteItem,
-    Option<&'static str>,
-);
 
 /// Icon tile for a node kind: icon, tile background, icon color.
 pub(super) fn kind_tile(kind: &NodeKind) -> (AppIcon, Hsla, Hsla) {
@@ -374,7 +386,13 @@ fn segment(a: (f32, f32), b: (f32, f32), color: Hsla) -> Div {
 }
 
 impl PipelinesScreen {
-    fn add_from_palette(&mut self, item: PaletteItem, cx: &mut Context<Self>) {
+    pub(super) fn add_from_palette(
+        &mut self,
+        item: PaletteItem,
+        after: Option<Id>,
+        cx: &mut Context<Self>,
+    ) {
+        self.add_menu = None;
         let default_model = self.catalog.default_model.clone();
         let saved = match &item {
             PaletteItem::Saved(id) => self
@@ -452,7 +470,7 @@ impl PipelinesScreen {
                 )
             }
         };
-        let id = edit::add_node(&mut ed.graph, &name, kind, ed.selected.as_deref());
+        let id = edit::add_node(&mut ed.graph, &name, kind, after.as_deref());
         ed.selected = Some(id);
         ed.sel_seq += 1;
         ed.rev += 1;
@@ -465,20 +483,58 @@ impl PipelinesScreen {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         self.ensure_inspector(window, cx);
-        let palette = self.render_palette(cx);
+        // PIPELINER_ADD_MENU=1: open the add menu once, under the selected node (screenshots).
+        static SHOT: std::sync::Once = std::sync::Once::new();
+        if std::env::var_os("PIPELINER_ADD_MENU").is_some() && self.ed.is_some() {
+            SHOT.call_once(|| {
+                let after = self.ed.as_ref().and_then(|ed| ed.selected.clone());
+                self.add_menu = Some(AddMenu {
+                    after,
+                    at: gpui::point(px(760.), px(260.)),
+                });
+            });
+        }
         let canvas = self.render_canvas(cx);
         let inspector = self.render_inspector(cx);
+        let toolbar = self.render_canvas_toolbar(cx);
         div()
             .size_full()
             .flex()
             .min_h_0()
-            .child(palette)
-            .child(canvas)
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .flex()
+                    .child(canvas)
+                    .children(toolbar),
+            )
             .children(inspector)
+            .children(self.render_add_menu(cx))
             .into_any_element()
     }
 
-    fn render_palette(&self, cx: &mut Context<Self>) -> AnyElement {
+    /// Opens the add menu at `at`; new nodes go after `after`.
+    pub(super) fn open_add_menu(
+        &mut self,
+        after: Option<Id>,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.search.update(cx, |s, cx| {
+            s.set_value("", window, cx);
+            s.focus(window, cx);
+        });
+        self.query.clear();
+        self.add_menu = Some(AddMenu { after, at });
+        cx.notify();
+    }
+
+    /// What the add menu offers, filtered by its search.
+    fn add_entries(&self) -> Vec<AddEntry> {
         let q = self.query.clone();
         let matches = |label: &str, hint: &str| {
             q.is_empty() || label.to_lowercase().contains(&q) || hint.to_lowercase().contains(&q)
@@ -489,113 +545,28 @@ impl PipelinesScreen {
                 .iter()
                 .any(|n| matches!(n.kind, NodeKind::Source(_)))
         });
-
-        let item =
-            |ix: usize,
-             icon: AppIcon,
-             icon_color: Hsla,
-             label: String,
-             hint: String,
-             it: PaletteItem,
-             disabled: Option<&'static str>,
-             cx: &mut Context<Self>| {
-                div()
-                    .id(("pl-pal", ix))
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .gap(theme::S2)
-                    .h(px(32.))
-                    .px(theme::S2)
-                    .rounded(theme::RADIUS_MD)
-                    .border_1()
-                    .border_color(theme::TRANSPARENT)
-                    .text_body()
-                    .fg_secondary()
-                    .child(icon_sized(icon, theme::ICON_SM).text_color(icon_color))
-                    .child(div().flex_1().min_w_0().ellipsis().child(label))
-                    .child(div().text_mono_sm().fg_muted().child(hint))
-                    .when_some(disabled, |el, why| {
-                        el.opacity(0.45)
-                            .cursor_not_allowed()
-                            .tooltip(move |window, cx| {
-                                gpui_component::tooltip::Tooltip::new(why).build(window, cx)
-                            })
-                    })
-                    .when(disabled.is_none(), |el| {
-                        el.cursor_pointer()
-                            .hover(|s| s.bg(theme::SURFACE_RAISED).border_color(theme::LINE))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.add_from_palette(it.clone(), cx)
-                            }))
-                    })
-                    .into_any_element()
-            };
-        let section = |title: &str| {
-            div()
-                .mt(theme::S3)
-                .mb(theme::S1)
-                .px(theme::S2)
-                .text_size(px(11.))
-                .line_height(px(16.))
-                .fg_muted()
-                .child(title.to_uppercase())
-                .into_any_element()
-        };
-
         let muted = theme::TEXT_MUTED;
-        let flow: Vec<PaletteEntry> = vec![
-            (
-                AppIcon::Inbox,
-                muted,
-                "Source",
-                "input",
-                PaletteItem::Source,
-                has_source.then_some("A pipeline has exactly one Source"),
-            ),
-            (
-                AppIcon::GitBranch,
-                muted,
-                "Decision",
-                "yes / no",
-                PaletteItem::Decision,
-                None,
-            ),
-            (
-                AppIcon::GitFork,
-                muted,
-                "Router",
-                "rules",
-                PaletteItem::Router,
-                None,
-            ),
-            (
-                AppIcon::User,
-                theme::WARNING,
-                "Gate",
-                "you decide",
-                PaletteItem::Gate,
-                None,
-            ),
-            (
-                AppIcon::File,
-                muted,
-                "Render",
-                "html→png",
-                PaletteItem::Render,
-                None,
-            ),
-        ];
-        let steps: Vec<PaletteEntry> = vec![
-            (
+        let e = |section, icon, color, label: &str, hint: &str, item, disabled| AddEntry {
+            section,
+            icon,
+            color,
+            label: label.into(),
+            hint: hint.into(),
+            item,
+            disabled,
+        };
+        let mut out = vec![
+            e(
+                "Steps",
                 AppIcon::Bot,
                 muted,
                 "Agent step",
-                "",
+                "agent",
                 PaletteItem::Agent,
                 None,
             ),
-            (
+            e(
+                "Steps",
                 AppIcon::Terminal,
                 muted,
                 "Command",
@@ -603,7 +574,8 @@ impl PipelinesScreen {
                 PaletteItem::Command,
                 None,
             ),
-            (
+            e(
+                "Steps",
                 AppIcon::GitPullRequest,
                 muted,
                 "Pull request",
@@ -611,7 +583,8 @@ impl PipelinesScreen {
                 PaletteItem::PullRequest,
                 None,
             ),
-            (
+            e(
+                "Steps",
                 AppIcon::CircleCheck,
                 muted,
                 "Merge PR",
@@ -619,124 +592,295 @@ impl PipelinesScreen {
                 PaletteItem::MergePr,
                 None,
             ),
-        ];
-        let mut children: Vec<AnyElement> =
-            vec![ui::input::field_sm(&self.search).into_any_element()];
-        let mut ix = 0;
-        for (title, list) in [("Flow", flow), ("Steps", steps)] {
-            let shown: Vec<_> = list
-                .into_iter()
-                .filter(|(_, _, l, h, _, _)| matches(l, h))
-                .collect();
-            if shown.is_empty() {
-                continue;
-            }
-            children.push(section(title));
-            for (icon, color, label, hint, it, dis) in shown {
-                children.push(item(
-                    ix,
-                    icon,
-                    color,
-                    label.to_string(),
-                    hint.to_string(),
-                    it,
-                    dis,
-                    cx,
-                ));
-                ix += 1;
-            }
-        }
-        let agents: Vec<&AgentDef> = self
-            .detail
-            .as_ref()
-            .map(|d| {
-                d.agents
-                    .iter()
-                    .filter(|a| matches(&a.name, &a.model))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let total_agents = self.detail.as_ref().map(|d| d.agents.len()).unwrap_or(0);
-        if !agents.is_empty() || (q.is_empty() && total_agents == 0) {
-            children.push(section("Agents"));
-        }
-        for a in agents {
-            children.push(item(
-                ix,
-                AppIcon::Bot,
-                theme::ACCENT_TEXT,
-                a.name.clone(),
-                model_label(&a.model),
-                PaletteItem::Saved(a.id.clone()),
+            e(
+                "Flow",
+                AppIcon::User,
+                theme::WARNING,
+                "Gate",
+                "you decide",
+                PaletteItem::Gate,
                 None,
-                cx,
-            ));
-            ix += 1;
+            ),
+            e(
+                "Flow",
+                AppIcon::GitBranch,
+                muted,
+                "Decision",
+                "yes / no",
+                PaletteItem::Decision,
+                None,
+            ),
+            e(
+                "Flow",
+                AppIcon::GitFork,
+                muted,
+                "Router",
+                "rules",
+                PaletteItem::Router,
+                None,
+            ),
+            e(
+                "Flow",
+                AppIcon::File,
+                muted,
+                "Render",
+                "html→png",
+                PaletteItem::Render,
+                None,
+            ),
+            e(
+                "Flow",
+                AppIcon::Inbox,
+                muted,
+                "Source",
+                "input",
+                PaletteItem::Source,
+                has_source.then_some("A pipeline has exactly one Source"),
+            ),
+        ];
+        if let Some(d) = &self.detail {
+            for a in &d.agents {
+                out.push(AddEntry {
+                    section: "Agents",
+                    icon: AppIcon::Bot,
+                    color: theme::ACCENT_TEXT,
+                    label: a.name.clone(),
+                    hint: model_label(&a.model),
+                    item: PaletteItem::Saved(a.id.clone()),
+                    disabled: None,
+                });
+            }
         }
-        if q.is_empty() && total_agents == 0 {
-            children.push(
-                div()
-                    .px(theme::S2)
-                    .text_label()
-                    .fg_muted()
-                    .child("No saved agents yet.")
-                    .into_any_element(),
-            );
+        // One Source per pipeline: once there is one, the menu doesn't offer it.
+        out.retain(|e| e.disabled.is_none() && matches(&e.label, &e.hint));
+        out
+    }
+
+    /// Enter in the menu's search: adds the first match.
+    pub(super) fn add_first_match(&mut self, cx: &mut Context<Self>) {
+        let Some(menu) = self.add_menu.clone() else {
+            return;
+        };
+        if let Some(e) = self
+            .add_entries()
+            .into_iter()
+            .find(|e| e.disabled.is_none())
+        {
+            self.add_from_palette(e.item, menu.after, cx);
         }
-        if ix == 0 && !q.is_empty() {
-            children.push(
-                div()
-                    .px(theme::S2)
-                    .pt(theme::S3)
-                    .text_label()
-                    .fg_muted()
-                    .child("Nothing matches.")
-                    .into_any_element(),
-            );
+    }
+
+    /// "Add node" over the canvas, with where the node will go.
+    fn render_canvas_toolbar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let ed = self.ed.as_ref()?;
+        if ed.graph.nodes.is_empty() {
+            return None;
         }
-        children.push(
+        let selected = ed.selected.clone();
+        let target = selected
+            .as_deref()
+            .and_then(|id| ed.graph.node(id))
+            .map(|n| format!("after {}", n.name))
+            .unwrap_or_else(|| "at the end".into());
+        Some(
             div()
-                .id("pl-pal-new-agent")
+                .absolute()
+                .top(theme::S4)
+                .left(theme::S4)
                 .flex()
                 .items_center()
-                .gap(theme::S1)
-                .mt(theme::S3)
-                .px(theme::S2)
-                .text_label()
-                .fg_accent()
-                .cursor_pointer()
-                .hover(|s| s.text_color(theme::ACCENT))
-                .child(icon_sized(AppIcon::Plus, px(12.)))
-                .child("Manage agents")
-                .on_click(|_, _, cx| state::navigate(Route::Agents { agent: None }, cx))
-                .into_any_element(),
-        );
-        children.push(
-            div()
-                .px(theme::S2)
-                .pt(theme::S4)
-                .text_label()
-                .fg_muted()
+                .gap(theme::S2)
+                .max_w(px(360.))
                 .child(
-                    "Click to add below the selected node (it takes over its wire), or at the end.",
+                    Button::new("pl-add-node", "Add node")
+                        .secondary()
+                        .small()
+                        .icon(AppIcon::Plus)
+                        .selected(self.add_menu.is_some())
+                        .on_click(cx.listener(move |this, ev: &gpui::ClickEvent, window, cx| {
+                            cx.stop_propagation();
+                            this.open_add_menu(selected.clone(), ev.position(), window, cx);
+                        })),
+                )
+                .child(
+                    div()
+                        .min_w_0()
+                        .text_label()
+                        .fg_muted()
+                        .ellipsis()
+                        .child(target),
                 )
                 .into_any_element(),
-        );
-        div()
-            .id("pl-palette")
-            .w(px(220.))
-            .flex_none()
-            .h_full()
-            .overflow_y_scroll()
+        )
+    }
+
+    /// The add menu: search, then steps, flow nodes and saved agents.
+    fn render_add_menu(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let menu = self.add_menu.clone()?;
+        let entries = self.add_entries();
+        let first_enabled = entries.iter().position(|e| e.disabled.is_none());
+        let mut rows: Vec<AnyElement> = vec![];
+        let mut last: Option<&str> = None;
+        for (ix, e) in entries.into_iter().enumerate() {
+            if last != Some(e.section) {
+                last = Some(e.section);
+                rows.push(
+                    div()
+                        .px(px(10.))
+                        .pt(if ix == 0 { theme::S1 } else { theme::S3 })
+                        .pb(theme::S1)
+                        .text_label()
+                        .fg_muted()
+                        .child(e.section)
+                        .into_any_element(),
+                );
+            }
+            let after = menu.after.clone();
+            let item = e.item.clone();
+            let hot = Some(ix) == first_enabled && !self.query.is_empty();
+            rows.push(
+                div()
+                    .id(("pl-add", ix))
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(px(10.))
+                    .h(px(32.))
+                    .px(px(10.))
+                    .rounded(theme::RADIUS_MD)
+                    .text_body()
+                    .fg_secondary()
+                    .when(hot, |d| d.bg(theme::SURFACE_HOVER).text_color(theme::TEXT))
+                    .child(
+                        icon_sized(e.icon, theme::ICON_SM)
+                            .flex_none()
+                            .text_color(e.color),
+                    )
+                    .child(div().flex_1().min_w_0().ellipsis().child(e.label))
+                    .child(
+                        div()
+                            .flex_none()
+                            .max_w(px(110.))
+                            .ellipsis()
+                            .text_mono_sm()
+                            .fg_muted()
+                            .child(e.hint),
+                    )
+                    .when_some(e.disabled, |el, why| {
+                        el.opacity(0.45)
+                            .cursor_not_allowed()
+                            .tooltip(move |window, cx| {
+                                gpui_component::tooltip::Tooltip::new(why).build(window, cx)
+                            })
+                    })
+                    .when(e.disabled.is_none(), |el| {
+                        el.cursor_pointer()
+                            .hover(|s| s.bg(theme::SURFACE_HOVER).text_color(theme::TEXT))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.add_from_palette(item.clone(), after.clone(), cx)
+                            }))
+                    })
+                    .into_any_element(),
+            );
+        }
+        if rows.is_empty() {
+            rows.push(
+                div()
+                    .px(px(10.))
+                    .py(theme::S3)
+                    .text_label()
+                    .fg_muted()
+                    .child("Nothing matches")
+                    .into_any_element(),
+            );
+        }
+        let target = menu
+            .after
+            .as_deref()
+            .and_then(|id| self.ed.as_ref()?.graph.node(id))
+            .map(|n| format!("Goes after {}", n.name))
+            .unwrap_or_else(|| "Goes at the end".into());
+        let panel = div()
+            .id("pl-add-menu")
+            .occlude()
+            .w(px(300.))
             .flex()
             .flex_col()
-            .gap(px(2.))
-            .px(theme::S3)
-            .py(theme::S4)
-            .border_r_1()
-            .border_color(theme::LINE)
-            .children(children)
-            .into_any_element()
+            .rounded(theme::RADIUS_LG)
+            .border_1()
+            .border_color(theme::LINE_STRONG)
+            .bg(theme::SURFACE_RAISED)
+            .shadow_lg()
+            .overflow_hidden()
+            .key_context("PlAddMenu")
+            .on_action(
+                cx.listener(|this, _: &gpui_component::input::Escape, _, cx| {
+                    this.add_menu = None;
+                    cx.notify();
+                }),
+            )
+            .on_mouse_down_out(cx.listener(|this, _, _, cx| {
+                this.add_menu = None;
+                cx.notify();
+            }))
+            .child(
+                div()
+                    .p(theme::S2)
+                    .border_b_1()
+                    .border_color(theme::LINE)
+                    .child(ui::input::field_sm(&self.search)),
+            )
+            .child(
+                div()
+                    .id("pl-add-list")
+                    .max_h(px(340.))
+                    .overflow_y_scroll()
+                    .p(theme::S1)
+                    .flex()
+                    .flex_col()
+                    .children(rows),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(theme::S2)
+                    .px(theme::S3)
+                    .py(theme::S2)
+                    .border_t_1()
+                    .border_color(theme::LINE)
+                    .text_label()
+                    .fg_muted()
+                    .child(div().flex_1().min_w_0().ellipsis().child(target))
+                    .child(
+                        div()
+                            .id("pl-add-agents")
+                            .flex_none()
+                            .text_color(theme::ACCENT_TEXT)
+                            .cursor_pointer()
+                            .hover(|s| s.text_color(theme::ACCENT))
+                            .child("Manage agents")
+                            .on_click(|_, _, cx| {
+                                state::navigate(Route::Agents { agent: None }, cx)
+                            }),
+                    ),
+            )
+            .with_animation(
+                "pl-add-in",
+                Animation::new(theme::DUR_ENTER).with_easing(theme::ease_out),
+                |d, t| d.opacity(t).mt(px(4.) * (1.0 - t)),
+            );
+        Some(
+            deferred(
+                anchored()
+                    .position(menu.at)
+                    .anchor(Corner::TopLeft)
+                    .snap_to_window_with_margin(px(8.))
+                    .child(div().pt(px(6.)).child(panel)),
+            )
+            .with_priority(1)
+            .into_any_element(),
+        )
     }
 
     fn render_canvas(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -758,9 +902,17 @@ impl PipelinesScreen {
                     EmptyState::new(
                         AppIcon::Workflow,
                         "Empty graph",
-                        "Add a Source from the palette, then the steps that follow it.",
+                        "Start with a Source: what a run gets as its input. Then add the steps that follow it.",
                     )
-                    .compact(),
+                    .compact()
+                    .action(
+                        Button::new("pl-add-source", "Add a Source")
+                            .primary()
+                            .icon(AppIcon::Plus)
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.add_from_palette(PaletteItem::Source, None, cx)
+                            })),
+                    ),
                 )
                 .into_any_element();
         }
@@ -887,6 +1039,66 @@ impl PipelinesScreen {
             }
         }
 
+        // `+` under the selected card and under every card nothing follows.
+        let pluses: Vec<AnyElement> = g
+            .nodes
+            .iter()
+            .filter(|n| {
+                selected.as_deref() == Some(n.id.as_str())
+                    || !g.edges.iter().any(|e| e.from == n.id)
+            })
+            .filter_map(|n| {
+                let cell = layout.pos.get(&n.id)?;
+                let x = geo.center(cell.lane) - 11.;
+                let y = geo.row_y[cell.row] + heights.get(&n.id).copied().unwrap_or(0.) + 9.;
+                let id = n.id.clone();
+                let open = self
+                    .add_menu
+                    .as_ref()
+                    .is_some_and(|m| m.after.as_deref() == Some(n.id.as_str()));
+                Some(
+                    div()
+                        .id(SharedString::from(format!("pl-plus-{}", n.id)))
+                        .absolute()
+                        .left(px(x))
+                        .top(px(y))
+                        .size(px(22.))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .rounded(theme::RADIUS_FULL)
+                        .border_1()
+                        .border_color(if open {
+                            theme::ACCENT_RING
+                        } else {
+                            theme::LINE_STRONG
+                        })
+                        .bg(if open {
+                            theme::ACCENT_SOFT
+                        } else {
+                            theme::SURFACE_RAISED
+                        })
+                        .text_color(if open {
+                            theme::ACCENT_TEXT
+                        } else {
+                            theme::TEXT_SECONDARY
+                        })
+                        .cursor_pointer()
+                        .hover(|s| s.border_color(theme::ACCENT_RING).text_color(theme::TEXT))
+                        .tooltip(|window, cx| {
+                            gpui_component::tooltip::Tooltip::new("Add a node after this one")
+                                .build(window, cx)
+                        })
+                        .child(icon_sized(AppIcon::Plus, px(12.)))
+                        .on_click(cx.listener(move |this, ev: &gpui::ClickEvent, window, cx| {
+                            cx.stop_propagation();
+                            this.open_add_menu(Some(id.clone()), ev.position(), window, cx);
+                        }))
+                        .into_any_element(),
+                )
+            })
+            .collect();
+
         let sel_seq = ed.sel_seq;
         let cards: Vec<AnyElement> = g
             .nodes
@@ -919,7 +1131,8 @@ impl PipelinesScreen {
                         .h(px(geo.height))
                         .children(wires)
                         .children(labels)
-                        .children(cards),
+                        .children(cards)
+                        .children(pluses),
                 ),
             )
             .into_any_element()
