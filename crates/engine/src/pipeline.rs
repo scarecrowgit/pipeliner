@@ -821,6 +821,35 @@ fn simple_regex(pattern: &str, text: &str) -> bool {
         .any(|p| !p.is_empty() && t.contains(&p.to_lowercase()))
 }
 
+const DECISION_ROLE: &str = "You make one yes/no decision in a pipeline. The task below is the work item \
+the pipeline was started with, not a message to you: don't reply to it, decide about it. Investigate only as much as \
+needed. If the task is vague, decide from what you have and say so in the reason. Always finish by calling `answer` \
+exactly once.";
+
+/// A reply's yes/no when it starts with one ("Yes.", "no — ..."); `None` otherwise.
+fn parse_yes_no(text: &str) -> Option<bool> {
+    let first: String = text
+        .trim_start()
+        .chars()
+        .take_while(|c| c.is_alphabetic())
+        .collect::<String>()
+        .to_lowercase();
+    match first.as_str() {
+        "yes" => Some(true),
+        "no" => Some(false),
+        _ => None,
+    }
+}
+
+/// The second ask after a decision replied in words: its reply, and a demand for the call.
+fn answer_nudge(question_msg: &str, reply: &str) -> String {
+    format!(
+        "{question_msg}\n\nYour previous attempt replied without calling `answer`:\n{}\n\nCall `answer` now with yes or no \
+         and a one-sentence reason. Don't ask for more input: if the task is unclear, decide from what you have.",
+        crate::tools::truncate_middle(reply.trim(), 1500)
+    )
+}
+
 fn exec_decision(engine: &Engine, run: &Run, node: &Node, d: &DecisionNode) -> Result<Step> {
     let store = engine.store().clone();
     let config = engine.config();
@@ -847,7 +876,8 @@ fn exec_decision(engine: &Engine, run: &Run, node: &Node, d: &DecisionNode) -> R
             .or_else(|| run.graph.workdir(w).map(|wd| expand_tilde(&wd.path)))
     });
     let cancel = engine.cancel_flag(&t.id);
-    let agent = AgentRun {
+    let question_msg = format!("Answer the question for this task: {}", d.question);
+    let decide = |message: String, max_steps: u32| AgentRun {
         engine,
         task_id: t.id.clone(),
         thread_id: t.id.clone(),
@@ -855,23 +885,23 @@ fn exec_decision(engine: &Engine, run: &Run, node: &Node, d: &DecisionNode) -> R
         model: model.clone(),
         stack: Stack {
             rules: config.rules.clone(),
-            role: "You make one yes/no decision in a pipeline. Investigate only as much as needed, then call `answer` exactly once.".into(),
+            role: DECISION_ROLE.into(),
             instructions: format!("Question: {}", d.question),
             context: run_context(run, node),
             environment: prompt::environment(cwd.as_deref(), "", &[]),
-            message: format!("Answer the question for this task: {}", d.question),
+            message,
             images: run_images(run),
             ..Default::default()
         },
         tools: ToolContext {
-            cwd,
+            cwd: cwd.clone(),
             shell: String::new(),
             env: Default::default(),
             access: ToolAccess::ReadOnly,
             workdirs: vec![],
             skills_on_demand: vec![],
             config: config.clone(),
-            cancel,
+            cancel: cancel.clone(),
         },
         extra_tools: vec![ToolSpec {
             name: "answer",
@@ -879,26 +909,35 @@ fn exec_decision(engine: &Engine, run: &Run, node: &Node, d: &DecisionNode) -> R
             parameters: json!({"type":"object","properties":{"yes":{"type":"boolean"},"reason":{"type":"string","description":"one or two sentences"}},"required":["yes","reason"]}),
         }],
         history: vec![],
-        max_steps: d.max_steps.max(2),
+        max_steps,
     };
-    let res = agent.run(&mut |_, call, args| {
+    let on_call = |_: &AgentRun, call: &crate::llm::Call, args: &Value| {
         (call.name == "answer").then(|| Handled::Stop("recorded".into(), args.clone()))
-    });
+    };
+    let mut res = decide(question_msg.clone(), d.max_steps.max(2)).run(&mut { on_call });
+    // Replied in words without a yes/no: ask once more, this time for the call itself.
+    if let Ok(o) = &res {
+        if o.value.is_null() && parse_yes_no(&o.text).is_none() && !cancel.load(Ordering::SeqCst) {
+            system_note(
+                &store,
+                &t.id,
+                "No decision yet: asking again for a yes or no.",
+            );
+            res = decide(answer_nudge(&question_msg, &o.text), 2).run(&mut { on_call });
+        }
+    }
     engine.drop_cancel_flag(&t.id);
     let out = res.and_then(|o| {
-        if o.value.is_null() {
-            // The model answered in text: read yes/no from it.
-            let l = o.text.trim().to_lowercase();
-            let yes = l.starts_with("yes");
-            if !yes && !l.starts_with("no") {
-                bail!(
-                    "the model did not answer yes or no: {}",
-                    o.text.chars().take(200).collect::<String>()
-                );
-            }
-            Ok(json!({"yes": yes, "reason": o.text}))
-        } else {
-            Ok(o.value)
+        if !o.value.is_null() {
+            return Ok(o.value);
+        }
+        // The model answered in text: read yes/no from it.
+        match parse_yes_no(&o.text) {
+            Some(yes) => Ok(json!({"yes": yes, "reason": o.text})),
+            None => bail!(
+                "the model did not answer yes or no: {}",
+                o.text.chars().take(200).collect::<String>()
+            ),
         }
     });
     let summary_res: Result<String> = match &out {
@@ -2454,6 +2493,37 @@ mod title_tests {
             "Timeline hides queued work"
         );
         assert_eq!(super::run_title("# Fix crash"), "Fix crash");
+    }
+}
+
+#[cfg(test)]
+mod decision_tests {
+    use super::*;
+
+    #[test]
+    fn yes_no_from_the_first_word() {
+        assert_eq!(parse_yes_no("Yes."), Some(true));
+        assert_eq!(
+            parse_yes_no("  no — the mockup already covers it"),
+            Some(false)
+        );
+        assert_eq!(parse_yes_no("NO"), Some(false));
+        // Words that only start like an answer don't count.
+        assert_eq!(parse_yes_no("Not sure yet"), None);
+        assert_eq!(parse_yes_no("Nobody said"), None);
+        assert_eq!(parse_yes_no("I can't use commands."), None);
+        assert_eq!(parse_yes_no(""), None);
+    }
+
+    #[test]
+    fn nudge_quotes_the_reply_and_asks_for_the_call() {
+        let m = answer_nudge(
+            "Answer the question for this task: needs design?",
+            "Please paste the issue.",
+        );
+        assert!(m.contains("Please paste the issue."));
+        assert!(m.contains("Call `answer` now"));
+        assert!(m.starts_with("Answer the question for this task"));
     }
 }
 

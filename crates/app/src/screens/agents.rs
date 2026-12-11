@@ -952,7 +952,9 @@ impl Render for AgentsScreen {
             main = main
                 .flex()
                 .child(self.render_editor(ed, data, error, cx))
-                .when(show_aside, |m| m.child(self.render_aside(&stats, &used, cx)));
+                .when(show_aside, |m| {
+                    m.child(self.render_aside(&stats, &used, cx))
+                });
         }
         screen()
             .child(header)

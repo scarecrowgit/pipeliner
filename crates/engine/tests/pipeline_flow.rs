@@ -1182,3 +1182,49 @@ fn pipeline_run_from_a_task_gets_title_and_screenshots_in_every_step() {
     assert_eq!(e.store().run(&r.id).unwrap().attachments.len(), 1);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+// ---- decisions -----------------------------------------------------------------------
+
+#[test]
+fn decision_that_replies_in_words_is_asked_again() {
+    // First the decision chats back instead of deciding; asked again, it calls `answer`.
+    let url = serve(|body| {
+        if body.contains("replied without calling `answer`") {
+            (
+                String::new(),
+                Some((
+                    "answer".into(),
+                    serde_json::json!({"yes": false, "reason": "A question, not a UI change."})
+                        .to_string(),
+                )),
+            )
+        } else if body.contains("yes/no decision") {
+            (
+                "I can't answer without the issue text. Please paste it.".into(),
+                None,
+            )
+        } else {
+            ("Built.".into(), None)
+        }
+    });
+    let e = engine(&url);
+    let p = pipeline(&e);
+    let r = e
+        .start_run(&p.id, "can you use commands now?", None)
+        .unwrap();
+    let r = wait_for(&e, &r.id, Status::Done);
+    assert_eq!(r.outputs["ask"].port.as_deref(), Some("no"));
+    assert_eq!(r.outputs["build"].summary, "Built.");
+    let ask = e
+        .store()
+        .tasks_for_run(&r.id)
+        .into_iter()
+        .find(|t| t.node_id.as_deref() == Some("ask"))
+        .unwrap();
+    assert_eq!(ask.status, Status::Done);
+    assert!(
+        ask.summary.starts_with("No — A question"),
+        "{}",
+        ask.summary
+    );
+}

@@ -255,7 +255,9 @@ pub fn effective_command(command: &str) -> String {
     }
     let has = |names: &[&str]| words[i + 2..].iter().any(|w| names.contains(w));
     let mut out: Vec<String> = words[..runner_len].iter().map(|w| w.to_string()).collect();
-    let runner_yes = words[runner_len..i].iter().any(|w| *w == "-y" || *w == "--yes");
+    let runner_yes = words[runner_len..i]
+        .iter()
+        .any(|w| *w == "-y" || *w == "--yes");
     if words[0] == "npx" && !runner_yes {
         out.push("--yes".into());
     }
@@ -550,7 +552,10 @@ mod tests {
             "pnpm dlx skills add o/r --all --copy"
         );
         // Other commands and pipelines are left alone.
-        assert_eq!(effective_command("npx other-cli add x"), "npx other-cli add x");
+        assert_eq!(
+            effective_command("npx other-cli add x"),
+            "npx other-cli add x"
+        );
         assert_eq!(effective_command("git clone u"), "git clone u");
         assert_eq!(
             effective_command("npx skills add o/r | tee log"),

@@ -35,7 +35,7 @@ impl ChatScreen {
                     EmptyState::new(
                         AppIcon::Chat,
                         "Start a chat",
-                        "Talk to a model directly, hand a task to an agent, let an orchestrator plan it, or start a pipeline. Pick a mode below and write your message.",
+                        "Write to the model below. Type / for commands: /run starts a pipeline, /plan lets the orchestrator plan and delegate, @name hands it to an agent.",
                     )
                     .id("chat-empty"),
                 )
@@ -143,6 +143,10 @@ impl ChatScreen {
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
             .on_scroll_wheel(cx.listener(|_, _: &ScrollWheelEvent, _, cx| cx.notify()))
+            // The column sits in the middle of the window.
+            .flex()
+            .flex_col()
+            .items_center()
             .child(
                 // An explicit width (not w_full + max_w): text is then measured at the
                 // width it is drawn at, so long lines wrap inside the column.
@@ -235,12 +239,12 @@ impl ChatScreen {
             )
             .when(!text.is_empty(), |d| {
                 // The column's width, so a long URL wraps instead of running past it.
-                d.child(
-                    div()
-                        .w_full()
-                        .min_w_0()
-                        .child(ui::markdown(eid("msg-md", &m.id), text, window, cx)),
-                )
+                d.child(div().w_full().min_w_0().child(ui::markdown(
+                    eid("msg-md", &m.id),
+                    text,
+                    window,
+                    cx,
+                )))
             })
             .when(m.partial, |d| d.child(caret(&m.id)))
             .children(m.tool_calls.iter().map(|c| {
@@ -362,15 +366,16 @@ impl ChatScreen {
                         .border_color(theme::LINE_SUBTLE)
                         .when_some(call, |d, c| {
                             // A successful edit shows as a diff, other calls as their arguments.
-                            let diff = result
-                                .filter(|r| !r.content.starts_with("Error"))
-                                .and_then(|r| {
-                                    harness_engine::tools::call_diff(
-                                        &c.name,
-                                        &c.arguments,
-                                        Some(&r.content),
-                                    )
-                                });
+                            let diff =
+                                result
+                                    .filter(|r| !r.content.starts_with("Error"))
+                                    .and_then(|r| {
+                                        harness_engine::tools::call_diff(
+                                            &c.name,
+                                            &c.arguments,
+                                            Some(&r.content),
+                                        )
+                                    });
                             match diff {
                                 Some(text) => d.child(label("Change")).child(
                                     div()
@@ -379,8 +384,10 @@ impl ChatScreen {
                                         .border_color(theme::LINE)
                                         .overflow_hidden()
                                         .child(
-                                            crate::ui::DiffView::new(crate::ui::ParsedDiff::parse(&text))
-                                                .max_lines(300),
+                                            crate::ui::DiffView::new(crate::ui::ParsedDiff::parse(
+                                                &text,
+                                            ))
+                                            .max_lines(300),
                                         ),
                                 ),
                                 None => d.child(label("Arguments")).child(
